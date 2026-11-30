@@ -1,0 +1,3 @@
+hero-loker.jpg di folder ini adalah gambar loker sementara.
+Kalau punya foto loker asli (landscape, min. lebar 1600px), timpa saja file
+hero-loker.jpg dengan nama yang sama. Efek blur & gelap diatur otomatis di CSS.
