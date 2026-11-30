@@ -20,7 +20,7 @@ $navAktif = function ($target) use ($scriptName) {
     document.documentElement.classList.add('js');
     setTimeout(function () { if (!window.lokerinReady) document.documentElement.classList.remove('js'); }, 2500);
   </script>
-  <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
+  <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= filemtime(__DIR__ . '/../assets/css/style.css') ?>">
 </head>
 <body<?= !empty($nav_melayang) ? ' class="nav-float"' : '' ?>>
 <header class="navbar">

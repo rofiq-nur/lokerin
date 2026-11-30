@@ -47,31 +47,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$judul = $role === 'admin' ? 'Login Admin' : 'Login User';
+$isAdmin = $role === 'admin';
+$halaman_penuh = true;
+$nav_melayang = true;
+$judul = $isAdmin ? 'Login Admin' : 'Login User';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="auth-box card">
-  <div class="role-tabs" role="tablist" aria-label="Pilih jenis login">
-    <a class="role-tab <?= $role === 'user' ? 'active' : '' ?>" href="<?= BASE_URL ?>/login.php?role=user">Login User</a>
-    <a class="role-tab <?= $role === 'admin' ? 'active' : '' ?>" href="<?= BASE_URL ?>/login.php?role=admin">Login Admin</a>
+<section class="glass-auth">
+  <div class="glass-auth-bg" aria-hidden="true"></div>
+  <div class="glass-card">
+    <div class="glass-logo-wrap">
+      <span class="glass-logo">
+        <img src="<?= BASE_URL ?>/assets/img/logo.png" alt="Lokerin" height="36">
+      </span>
+    </div>
+
+    <div class="glass-role-tabs" role="tablist" aria-label="Pilih jenis login">
+      <a class="glass-role-tab<?= !$isAdmin ? ' active' : '' ?>" href="<?= BASE_URL ?>/login.php?role=user">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        User
+      </a>
+      <a class="glass-role-tab<?= $isAdmin ? ' active' : '' ?>" href="<?= BASE_URL ?>/login.php?role=admin">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Admin
+      </a>
+    </div>
+
+    <h2><?= $isAdmin ? 'Login Admin' : 'Login' ?></h2>
+    <p class="glass-sub"><?= $isAdmin ? 'Masuk menggunakan akun pengelola loker.' : 'Masuk untuk meminjam dan memantau loker.' ?></p>
+
+    <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
+
+    <form method="post" autocomplete="on">
+      <?= csrf_field() ?>
+      <input type="hidden" name="role" value="<?= e($role) ?>">
+
+      <label>Email</label>
+      <input type="email" name="email" value="<?= e($_POST['email'] ?? '') ?>" placeholder="<?= $isAdmin ? 'admin@loker.com' : 'username@gmail.com' ?>" required>
+
+      <?= input_password('password', 'Password', 'placeholder="Password"') ?>
+
+      <button class="btn btn-block btn-glass-signin" type="submit">Masuk</button>
+    </form>
+
+    <p class="glass-alt">
+      <?php if (!$isAdmin): ?>
+        Belum punya akun? <a href="<?= BASE_URL ?>/register.php">Daftar gratis</a>
+      <?php else: ?>
+        Ingin meminjam loker? <a href="<?= BASE_URL ?>/login.php?role=user">Login sebagai User</a>
+      <?php endif; ?>
+    </p>
   </div>
-
-  <h2><?= $role === 'admin' ? 'Masuk sebagai Admin' : 'Masuk sebagai User' ?></h2>
-  <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
-
-  <form method="post" autocomplete="on">
-    <?= csrf_field() ?>
-    <input type="hidden" name="role" value="<?= e($role) ?>">
-    <label>Email <?= $role === 'admin' ? 'Admin' : '' ?></label>
-    <input type="email" name="email" value="<?= e($_POST['email'] ?? '') ?>" placeholder="<?= $role === 'admin' ? 'admin@loker.com' : 'nama@email.com' ?>" required>
-    <?= input_password('password', 'Password') ?>
-    <button class="btn btn-primary btn-block" type="submit">Masuk <?= $role === 'admin' ? 'Admin' : 'User' ?></button>
-  </form>
-
-  <?php if ($role === 'user'): ?>
-    <p class="auth-alt">Belum punya akun? <a href="<?= BASE_URL ?>/register.php">Daftar</a></p>
-  <?php else: ?>
-    <p class="auth-alt">Masuk menggunakan akun pengelola loker.</p>
-  <?php endif; ?>
-</div>
+</section>
 <?php require __DIR__ . '/includes/footer.php'; ?>

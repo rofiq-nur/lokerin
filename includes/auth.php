@@ -84,9 +84,13 @@ function hitung_ringkasan_loker(mysqli $db) {
 }
 
 // Ikon mata untuk kolom password (dipakai di login & register)
-function input_password($name, $label, $extra = '') {
+function input_password($name, $label, $extra = '', $withIcon = false) {
+    $lockSvg = $withIcon
+        ? '<svg class="input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+        : '';
+    $wrapClass = $withIcon ? 'pw-wrap has-icon' : 'pw-wrap';
     return '<label>' . e($label) . '</label>
-    <div class="pw-wrap">
+    <div class="' . $wrapClass . '">' . $lockSvg . '
       <input type="password" name="' . e($name) . '" ' . $extra . ' required>
       <button type="button" class="pw-toggle" data-target="' . e($name) . '" aria-label="Lihat password">
         <svg class="eye-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
