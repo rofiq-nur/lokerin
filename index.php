@@ -25,9 +25,9 @@ require __DIR__ . '/includes/header.php';
 <section id="beranda" class="hero">
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="hero-content">
-    <span class="hero-badge reveal" data-anim="left"><i></i>Selamat datang di Lokerin</span>
-    <h1 class="hero-title reveal" data-anim="left" style="--d:.15s">SIMPAN AMAN.<span>PINJAM MUDAH.</span></h1>
-    <p class="hero-text reveal" data-anim="left" style="--d:.3s">Lokerin membantu kamu meminjam loker secara online. Lihat loker yang tersedia, pinjam dalam hitungan detik, lalu kembalikan saat selesai. Semua tercatat otomatis.</p>
+    <p class="hero-welcome reveal" data-anim="zoom">Selamat datang di Lokerin</p>
+    <h1 class="hero-title reveal" style="--d:.15s">SIMPAN AMAN.<span>PINJAM MUDAH.</span></h1>
+    <p class="hero-text reveal" style="--d:.3s">Lokerin membantu kamu meminjam loker secara online. Lihat loker yang tersedia, pinjam dalam hitungan detik, lalu kembalikan saat selesai. Semua tercatat otomatis.</p>
     <div class="hero-actions reveal" style="--d:.45s">
       <a class="btn btn-hero" href="<?= $tujuan ?>"><?= $sudahMasuk ? 'Ke Dashboard' : 'Mulai Pinjam Loker' ?> <span aria-hidden="true">&rarr;</span></a>
       <a class="btn btn-ghost" href="#tentang">Lihat Cara Kerja</a>

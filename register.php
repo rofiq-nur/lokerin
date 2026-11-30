@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/config/koneksi.php';
 require_once __DIR__ . '/includes/auth.php';
-if (sudah_login_admin()) redirect('/admin/dashboard.php');
 if (sudah_login()) redirect('/user/dashboard.php');
 
 $error = '';
