@@ -39,24 +39,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$halaman_penuh = true;
+$nav_melayang = true;
 $judul = 'Daftar';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="auth-box card">
-  <h2>Daftar Akun</h2>
-  <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
-  <form method="post">
-    <?= csrf_field() ?>
-    <label>Nama lengkap</label>
-    <input type="text" name="nama" value="<?= e($_POST['nama'] ?? '') ?>" maxlength="100" required>
-    <label>Email</label>
-    <input type="email" name="email" value="<?= e($_POST['email'] ?? '') ?>" maxlength="100" required>
-    <label>No. telepon</label>
-    <input type="tel" name="no_tlpn" value="<?= e($_POST['no_tlpn'] ?? '') ?>" maxlength="20" required>
-    <?= input_password('password', 'Password', 'minlength="6"') ?>
-    <?= input_password('password2', 'Ulangi password', 'minlength="6"') ?>
-    <button class="btn btn-primary btn-block" type="submit">Daftar</button>
-  </form>
-  <p class="auth-alt">Sudah punya akun? <a href="<?= BASE_URL ?>/login.php">Masuk</a></p>
-</div>
+<section class="glass-auth">
+  <div class="glass-auth-bg" aria-hidden="true"></div>
+  <div class="glass-card">
+    <div class="glass-logo-wrap">
+      <span class="glass-logo">
+        <img src="<?= BASE_URL ?>/assets/img/logo.png" alt="Lokerin" height="36">
+      </span>
+    </div>
+
+    <h2>Daftar Akun</h2>
+    <p class="glass-sub">Buat akun baru untuk mulai meminjam loker.</p>
+
+    <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
+
+    <form method="post">
+      <?= csrf_field() ?>
+      <label>Nama lengkap</label>
+      <input type="text" name="nama" value="<?= e($_POST['nama'] ?? '') ?>" maxlength="100" placeholder="Nama lengkap" required>
+      <label>Email</label>
+      <input type="email" name="email" value="<?= e($_POST['email'] ?? '') ?>" maxlength="100" placeholder="username@gmail.com" required>
+      <label>No. telepon</label>
+      <input type="tel" name="no_tlpn" value="<?= e($_POST['no_tlpn'] ?? '') ?>" maxlength="20" placeholder="08xxxxxxxxxx" required>
+      <?= input_password('password', 'Password', 'minlength="6" placeholder="Minimal 6 karakter"') ?>
+      <?= input_password('password2', 'Ulangi password', 'minlength="6" placeholder="Ulangi password"') ?>
+      <button class="btn btn-block btn-glass-signin" type="submit">Daftar</button>
+    </form>
+
+    <p class="glass-alt">Sudah punya akun? <a href="<?= BASE_URL ?>/login.php">Masuk</a></p>
+  </div>
+</section>
 <?php require __DIR__ . '/includes/footer.php'; ?>

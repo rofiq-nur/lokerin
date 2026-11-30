@@ -26,19 +26,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $error = 'Email atau password salah.';
 }
 
-$judul = 'Masuk';
+$judul = $role === 'admin' ? 'Login Admin' : 'Login User';
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="auth-box card">
-  <h2>Masuk</h2>
+  <div class="role-tabs" role="tablist" aria-label="Pilih jenis login">
+    <a class="role-tab <?= $role === 'user' ? 'active' : '' ?>" href="<?= BASE_URL ?>/login.php?role=user">Login User</a>
+    <a class="role-tab <?= $role === 'admin' ? 'active' : '' ?>" href="<?= BASE_URL ?>/login.php?role=admin">Login Admin</a>
+  </div>
+
+  <h2><?= $role === 'admin' ? 'Masuk sebagai Admin' : 'Masuk sebagai User' ?></h2>
   <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
+
   <form method="post" autocomplete="on">
     <?= csrf_field() ?>
-    <label>Email</label>
-    <input type="email" name="email" value="<?= e($_POST['email'] ?? '') ?>" required>
+    <input type="hidden" name="role" value="<?= e($role) ?>">
+    <label>Email <?= $role === 'admin' ? 'Admin' : '' ?></label>
+    <input type="email" name="email" value="<?= e($_POST['email'] ?? '') ?>" placeholder="<?= $role === 'admin' ? 'admin@loker.com' : 'nama@email.com' ?>" required>
     <?= input_password('password', 'Password') ?>
-    <button class="btn btn-primary btn-block" type="submit">Masuk</button>
+    <button class="btn btn-primary btn-block" type="submit">Masuk <?= $role === 'admin' ? 'Admin' : 'User' ?></button>
   </form>
-  <p class="auth-alt">Belum punya akun? <a href="<?= BASE_URL ?>/register.php">Daftar</a></p>
+
+  <?php if ($role === 'user'): ?>
+    <p class="auth-alt">Belum punya akun? <a href="<?= BASE_URL ?>/register.php">Daftar</a></p>
+  <?php else: ?>
+    <p class="auth-alt">Masuk menggunakan akun pengelola loker.</p>
+  <?php endif; ?>
 </div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

@@ -66,16 +66,369 @@ section[id] { scroll-margin-top: 60px; }
 .sc { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; background: #fff; }
 .sc b { display: block; font-size: 2rem; line-height: 1.1; color: var(--navy); }
 .sc span { color: var(--muted); font-size: 14px; }
-.sc.g b { color: var(--green); } .sc.b b { color: var(--blue); } .sc.r b { color: var(--red); }
+.sc.g b { color: var(--green); } .sc.b b { color: var(--blue); } .sc.r b { color: var(--red); } .sc.w b { color: var(--amber); }
 
-/* ===== Form ===== */
+/* ===== Tab role login & filter ===== */
+.role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: var(--soft); border-radius: 10px; margin-bottom: 18px; }
+.role-tab { text-align: center; padding: 9px 12px; border-radius: 8px; font-weight: 600; font-size: 14px; color: var(--muted); transition: background .2s, color .2s; }
+.role-tab:hover { color: var(--navy); }
+.role-tab.active { background: #fff; color: var(--navy); box-shadow: 0 2px 8px rgba(24, 38, 90, .08); }
+
+.filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.filter-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-tab { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 14px; font-weight: 600; }
+.filter-tab:hover { border-color: var(--blue); color: var(--blue); }
+.filter-tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+.role-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--blue); font-size: 12px; font-weight: 700; vertical-align: middle; margin-left: 8px; }
+.quick-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.inline-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.inline-form input, .inline-form select { width: auto; padding: 7px 10px; font-size: 14px; border-radius: 8px; }
+.inline-form .input-kode { width: 96px; }
+.search-form { display: flex; gap: 8px; align-items: center; }
+.search-form input { width: 220px; padding: 8px 12px; font-size: 14px; }
+
+/* ===== Form & Halaman Auth Modern ===== */
 .auth-box { max-width: 420px; margin: 20px auto; padding: 28px; }
 .auth-box h2 { margin: 0 0 16px; }
 label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 14px; color: var(--navy); }
-input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; font-family: inherit; }
-input:focus { outline: none; border-color: var(--blue); }
+input, select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; font-family: inherit; background: #fff; color: var(--text); }
+input:focus, select:focus { outline: none; border-color: var(--blue); }
 .auth-box .btn-block { margin-top: 20px; }
-.auth-alt { text-align: center; margin: 16px 0 0; color: var(--muted); }
+.auth-alt { text-align: center; margin: 18px 0 0; color: var(--muted); font-size: 14.5px; }
+
+.auth-shell {
+  min-height: calc(100vh - 125px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 4%;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(79, 123, 232, .14), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(24, 38, 90, .10), transparent 44%),
+    linear-gradient(180deg, #f6f8ff 0%, #eef3ff 100%);
+}
+.auth-card {
+  width: min(960px, 100%);
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  background: #fff;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid rgba(227, 233, 248, .9);
+  box-shadow: 0 24px 60px rgba(24, 38, 90, .13);
+}
+.auth-visual {
+  position: relative;
+  padding: 40px 36px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  background: linear-gradient(145deg, #1b2d6d, #0d1533);
+  isolation: isolate;
+  overflow: hidden;
+}
+.auth-visual::before {
+  content: "";
+  position: absolute;
+  inset: -20px;
+  z-index: -2;
+  background: url('../img/hero-loker.jpg') center / cover no-repeat;
+  filter: blur(5px) saturate(1.1);
+  transform: scale(1.06);
+}
+.auth-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(155deg, rgba(13, 22, 56, .93) 0%, rgba(24, 38, 90, .84) 55%, rgba(79, 123, 232, .68) 100%);
+}
+.auth-visual.is-admin::after {
+  background: linear-gradient(155deg, rgba(10, 17, 44, .95) 0%, rgba(24, 38, 90, .88) 60%, rgba(54, 88, 180, .72) 100%);
+}
+.auth-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .25);
+  backdrop-filter: blur(6px);
+  font-size: 13px;
+  font-weight: 600;
+  color: #dbe6ff;
+}
+.auth-visual h1 {
+  color: #fff;
+  font-size: clamp(1.65rem, 2.5vw, 2.1rem);
+  line-height: 1.2;
+  margin: 18px 0 12px;
+}
+.auth-visual p {
+  margin: 0;
+  color: rgba(255, 255, 255, .84);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.auth-features {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 11px;
+}
+.auth-features li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, .92);
+}
+.auth-features svg {
+  flex: 0 0 auto;
+  color: #8fb0ff;
+}
+.auth-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .2);
+  backdrop-filter: blur(8px);
+}
+.auth-stats div b {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  color: #fff;
+}
+.auth-stats div span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, .78);
+}
+
+.auth-form-pane {
+  padding: 40px 42px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.auth-head h2 {
+  margin: 0 0 6px;
+  font-size: 1.55rem;
+}
+.auth-sub {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.has-icon {
+  position: relative;
+}
+.has-icon input {
+  padding-left: 42px;
+}
+.input-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.has-icon:focus-within .input-icon {
+  color: var(--blue);
+}
+.btn-auth {
+  margin-top: 22px;
+  padding: 13px 20px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--blue), #3b66d4);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(79, 123, 232, .28);
+  transition: transform .2s, box-shadow .2s, filter .2s;
+}
+.btn-auth:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(79, 123, 232, .35);
+  filter: brightness(1.03);
+}
+.btn-auth.is-admin {
+  background: linear-gradient(135deg, var(--navy), #2b4494);
+  box-shadow: 0 10px 24px rgba(24, 38, 90, .25);
+}
+.auth-divider {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.auth-divider a {
+  font-weight: 600;
+}
+
+/* ===== Frosted Glass Login (background loker) ===== */
+.glass-auth {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 110px 18px 52px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #071b48;
+}
+.glass-auth-bg {
+  position: absolute;
+  inset: -16px;
+  z-index: -2;
+  background: url('../img/hero-loker.jpg') center / cover no-repeat;
+  filter: blur(3px) saturate(1.12);
+  transform: scale(1.04);
+}
+.glass-auth::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 22% 18%, rgba(45, 118, 240, .48), transparent 55%),
+    linear-gradient(145deg, rgba(6, 28, 78, .78) 0%, rgba(12, 62, 148, .64) 50%, rgba(5, 20, 56, .84) 100%);
+}
+.glass-card {
+  width: min(410px, 100%);
+  padding: 32px 30px;
+  border-radius: 22px;
+  color: #fff;
+  background: linear-gradient(165deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .09) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, .32);
+  box-shadow: 0 24px 60px rgba(3, 12, 38, .48), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.glass-logo-wrap {
+  text-align: center;
+  margin-bottom: 20px;
+}
+.glass-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 6px 18px rgba(4, 15, 45, .22);
+}
+.glass-logo img {
+  height: 36px;
+  display: block;
+}
+.glass-role-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(5, 19, 54, .34);
+  border: 1px solid rgba(255, 255, 255, .2);
+  margin-bottom: 20px;
+}
+.glass-role-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .82);
+  transition: background .2s, color .2s, box-shadow .2s;
+}
+.glass-role-tab:hover {
+  color: #fff;
+}
+.glass-role-tab.active {
+  background: #fff;
+  color: #08234f;
+  box-shadow: 0 4px 12px rgba(4, 15, 45, .24);
+}
+.glass-card h2 {
+  color: #fff;
+  font-size: 1.65rem;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+.glass-sub {
+  margin: 0 0 14px;
+  color: rgba(255, 255, 255, .8);
+  font-size: 13.5px;
+}
+.glass-card label {
+  color: rgba(255, 255, 255, .94);
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 13px 0 6px;
+}
+.glass-card input {
+  background: #fff;
+  color: #0a254d;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 4px 14px rgba(4, 15, 45, .14);
+}
+.glass-card input::placeholder {
+  color: #9aa4bf;
+}
+.glass-card input:focus {
+  box-shadow: 0 0 0 3px rgba(143, 176, 255, .55);
+}
+.glass-card .pw-wrap input {
+  padding-right: 46px;
+}
+.glass-card .alert-error {
+  background: rgba(253, 232, 234, .95);
+  color: #8f1d27;
+  font-size: 14px;
+  padding: 10px 14px;
+}
+.btn-glass-signin {
+  margin-top: 22px;
+  padding: 12px 20px;
+  border-radius: 10px;
+  background: #072452;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 10px 22px rgba(4, 15, 45, .36);
+  transition: background .2s, transform .2s;
+}
+.btn-glass-signin:hover {
+  background: #0d3473;
+  transform: translateY(-1px);
+}
+.glass-alt {
+  text-align: center;
+  margin: 18px 0 0;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, .84);
+}
+.glass-alt a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 /* Password + ikon mata */
 .pw-wrap { position: relative; }
@@ -193,6 +546,10 @@ tr:last-child td { border-bottom: 0; }
   .nav-float .navbar nav { border-radius: 18px; margin-top: 8px; border: 0; box-shadow: 0 10px 30px rgba(5, 10, 30, .25); }
   .steps4, .grid-4, .stat-cards { grid-template-columns: repeat(2, 1fr); }
   .cp-grid { grid-template-columns: 1fr; }
+  .auth-shell { padding: 20px 14px; }
+  .auth-card { grid-template-columns: 1fr; border-radius: 18px; }
+  .auth-visual { padding: 28px 24px; gap: 20px; }
+  .auth-form-pane { padding: 28px 22px; }
   .section { padding-top: 56px; }
   .cta-band { margin-top: 56px; padding: 52px 0; }
   .nav-toggle { display: block; }
@@ -201,4 +558,5 @@ tr:last-child td { border-bottom: 0; }
 }
 @media (max-width: 480px) {
   .steps4 { grid-template-columns: 1fr; }
+  .glass-card { padding: 26px 20px; border-radius: 18px; }
 }
