@@ -103,17 +103,33 @@ $filter = $_GET['status'] ?? 'semua';
 if (!in_array($filter, ['semua', 'tersedia', 'dipinjam', 'diperbaiki'], true)) {
     $filter = 'semua';
 }
+$q = trim($_GET['q'] ?? '');
+
+$where = [];
+if ($filter === 'tersedia') {
+    $where[] = "Status_loker = 'Tersedia'";
+} elseif ($filter === 'dipinjam') {
+    $where[] = "Status_loker = 'Dipinjam'";
+} elseif ($filter === 'diperbaiki') {
+    $where[] = "Status_loker IN ('Diperbaiki', 'Rusak')";
+}
+if ($q !== '') {
+    $where[] = "Nomer_loker LIKE ?";
+}
 
 $sql = "SELECT Id_loker, Nomer_loker, Status_loker FROM loker";
-if ($filter === 'tersedia') {
-    $sql .= " WHERE Status_loker = 'Tersedia'";
-} elseif ($filter === 'dipinjam') {
-    $sql .= " WHERE Status_loker = 'Dipinjam'";
-} elseif ($filter === 'diperbaiki') {
-    $sql .= " WHERE Status_loker IN ('Diperbaiki', 'Rusak')";
+if ($where) {
+    $sql .= " WHERE " . implode(' AND ', $where);
 }
 $sql .= " ORDER BY Nomer_loker";
-$lokers = $db->query($sql)->fetch_all(MYSQLI_ASSOC);
+
+$stmt = $db->prepare($sql);
+if ($q !== '') {
+    $like = '%' . $q . '%';
+    $stmt->bind_param('s', $like);
+}
+$stmt->execute();
+$lokers = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $ringkasan = hitung_ringkasan_loker($db);
 
@@ -184,7 +200,7 @@ require __DIR__ . '/../includes/header.php';
             </form>
           </td>
           <td>
-            <form method="post" data-confirm="Hapus loker <?= e($l['Nomer_loker']) ?>?">
+            <form method="post" data-confirm="Hapus loker <?= e($l['Nomer_loker']) ?>?" data-confirm-title="Konfirmasi Hapus" data-confirm-ok="Hapus">
               <?= csrf_field() ?>
               <input type="hidden" name="aksi" value="hapus">
               <input type="hidden" name="id_loker" value="<?= (int)$l['Id_loker'] ?>">

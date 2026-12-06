@@ -83,6 +83,145 @@ function hitung_ringkasan_loker(mysqli $db) {
     return $ringkasan;
 }
 
+// Render 4 kartu ringkasan statistik gaya Dash UI (dipakai di dashboard user & admin)
+function render_dash_stats(array $ringkasan) {
+    $total = (int)$ringkasan['total'];
+    $dipinjam = (int)$ringkasan['dipinjam'];
+    $tersedia = (int)$ringkasan['tersedia'];
+    $diperbaiki = (int)$ringkasan['diperbaiki'];
+    $basis = max(1, $total);
+    $pctDipinjam = (int)round(($dipinjam / $basis) * 100);
+    $pctTersedia = (int)round(($tersedia / $basis) * 100);
+
+    ob_start();
+    ?>
+    <div class="dash-stats">
+      <div class="dash-stat-card">
+        <div class="dash-stat-top">
+          <span class="dash-stat-label">Total Loker</span>
+          <span class="dash-stat-icon dash-ic-indigo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          </span>
+        </div>
+        <div class="dash-stat-val"><?= $total ?></div>
+        <div class="dash-stat-meta"><b>Semua</b> unit loker</div>
+      </div>
+
+      <div class="dash-stat-card">
+        <div class="dash-stat-top">
+          <span class="dash-stat-label">Sedang Dipinjam</span>
+          <span class="dash-stat-icon dash-ic-blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+        </div>
+        <div class="dash-stat-val"><?= $dipinjam ?></div>
+        <div class="dash-stat-meta"><b><?= $pctDipinjam ?>%</b> sedang terpakai</div>
+      </div>
+
+      <div class="dash-stat-card">
+        <div class="dash-stat-top">
+          <span class="dash-stat-label">Loker Tersedia</span>
+          <span class="dash-stat-icon dash-ic-green" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </span>
+        </div>
+        <div class="dash-stat-val"><?= $tersedia ?></div>
+        <div class="dash-stat-meta"><b><?= $pctTersedia ?>%</b> siap dipinjam</div>
+      </div>
+
+      <div class="dash-stat-card">
+        <div class="dash-stat-top">
+          <span class="dash-stat-label">Diperbaiki</span>
+          <span class="dash-stat-icon dash-ic-amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </span>
+        </div>
+        <div class="dash-stat-val"><?= $diperbaiki ?></div>
+        <div class="dash-stat-meta">Unit dalam perbaikan</div>
+      </div>
+    </div>
+    <?php
+    return ob_get_clean();
+}
+
+// Render satu kartu loker model header berwarna (dipakai di dashboard & cek ketersediaan)
+function render_kartu_loker(array $l, array $opsi = []) {
+    $mode        = $opsi['mode'] ?? 'user';
+    $idUserLogin = (int)($opsi['id_peminjam_login'] ?? 0);
+    $punyaAktif  = !empty($opsi['punya_aktif']);
+
+    $labelStatus = label_status_loker($l['Status_loker']);
+    $badgeClass  = class_badge_loker($l['Status_loker']);
+    $nomor       = $l['Nomer_loker'];
+
+    $idPeminjamRow = (int)($l['Id_Peminjam'] ?? 0);
+    $milikSendiri  = $idUserLogin > 0 && $idPeminjamRow === $idUserLogin;
+
+    if ($badgeClass === 'tersedia') {
+        $ket = 'Loker kosong dan siap digunakan untuk peminjaman.';
+    } elseif ($badgeClass === 'dipinjam') {
+        $ket = $milikSendiri ? 'Loker ini sedang kamu pinjam.' : 'Loker sedang digunakan oleh peminjam lain.';
+    } else {
+        $ket = 'Loker sedang dalam perbaikan dan belum dapat dipinjam.';
+    }
+
+    $tampilPeminjam = ($mode === 'admin' || $milikSendiri) ? ($l['nama_peminjam'] ?? '') : '';
+    $tampilTanggal  = ($mode === 'admin' || $milikSendiri) && !empty($l['tanggal_peminjaman'])
+        ? tgl_indo($l['tanggal_peminjaman'])
+        : '';
+
+    ob_start();
+    ?>
+    <div class="unit-card">
+      <div class="unit-head is-<?= e($badgeClass) ?>"><?= e($nomor) ?></div>
+      <div class="unit-body">
+        <div>
+          <div class="unit-preview">
+            <div class="unit-preview-bg" aria-hidden="true"></div>
+            <div class="unit-locker-box" aria-hidden="true">
+              <div class="unit-locker-vents"><span></span><span></span><span></span></div>
+              <div class="unit-locker-tag"><?= e($nomor) ?></div>
+              <div class="unit-locker-led is-<?= e($badgeClass) ?>"><i></i><b></b></div>
+            </div>
+          </div>
+          <p class="unit-title">Loker <?= e($nomor) ?></p>
+          <p class="unit-status is-<?= e($badgeClass) ?>"><?= e(strtoupper($labelStatus)) ?></p>
+        </div>
+        <div class="unit-actions">
+          <button
+            type="button"
+            class="unit-btn unit-btn-detail"
+            data-loker-detail
+            data-nomor="<?= e($nomor) ?>"
+            data-status="<?= e($labelStatus) ?>"
+            data-peminjam="<?= e($tampilPeminjam) ?>"
+            data-tanggal="<?= e($tampilTanggal) ?>"
+            data-ket="<?= e($ket) ?>"
+          >Detail</button>
+          <?php if ($mode === 'admin'): ?>
+            <a class="unit-btn unit-btn-edit" href="<?= BASE_URL ?>/admin/loker.php?status=<?= e($badgeClass) ?>">Edit</a>
+          <?php elseif ($l['Status_loker'] === 'Tersedia' && !$punyaAktif): ?>
+            <form method="post" action="<?= BASE_URL ?>/user/pinjam.php" data-confirm="Pinjam loker <?= e($nomor) ?>?" data-confirm-title="Konfirmasi Peminjaman" data-confirm-ok="Pinjam">
+              <?= csrf_field() ?>
+              <input type="hidden" name="id_loker" value="<?= (int)$l['Id_loker'] ?>">
+              <button class="unit-btn unit-btn-pinjam" type="submit">Pinjam</button>
+            </form>
+          <?php elseif ($l['Status_loker'] === 'Dipinjam' && $milikSendiri && !empty($l['id_peminjaman'])): ?>
+            <form method="post" action="<?= BASE_URL ?>/user/kembali.php" data-confirm="Kembalikan loker <?= e($nomor) ?>?" data-confirm-title="Konfirmasi Pengembalian" data-confirm-ok="Kembalikan">
+              <?= csrf_field() ?>
+              <input type="hidden" name="id_peminjaman" value="<?= (int)$l['id_peminjaman'] ?>">
+              <button class="unit-btn unit-btn-kembali" type="submit">Kembalikan</button>
+            </form>
+          <?php elseif ($l['Status_loker'] === 'Tersedia'): ?>
+            <button type="button" class="unit-btn unit-btn-disabled" disabled title="Kembalikan loker yang sedang dipinjam terlebih dahulu">Pinjam</button>
+          <?php endif; ?>
+        </div>
+      </div>
+    </div>
+    <?php
+    return ob_get_clean();
+}
+
 // Ikon mata untuk kolom password (dipakai di login & register)
 function input_password($name, $label, $extra = '', $withIcon = false) {
     $lockSvg = $withIcon

@@ -1,12 +1,21 @@
 <?php
 $flash = ambil_flash();
 $penuh = !empty($halaman_penuh); // wajib set $judul sebelum include
+$dashHero = !empty($dash_hero);
 $scriptName = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $inAdmin = strpos($_SERVER['SCRIPT_NAME'] ?? '', '/admin/') !== false;
 $inUser  = strpos($_SERVER['SCRIPT_NAME'] ?? '', '/user/') !== false;
+$pakaiAppShell = !$penuh && (sudah_login_admin() || sudah_login());
+
 $navAktif = function ($target) use ($scriptName) {
     return $scriptName === $target ? ' active' : '';
 };
+
+$namaAkun = sudah_login_admin() ? ($_SESSION['nama_admin'] ?? 'Admin') : ($_SESSION['nama'] ?? 'User');
+$inisialAkun = strtoupper(substr(trim($namaAkun) ?: 'U', 0, 1));
+$labelPeran = sudah_login_admin() ? 'Admin' : 'User';
+$searchAction = sudah_login_admin() ? BASE_URL . '/admin/loker.php' : BASE_URL . '/user/ketersediaan.php';
+$searchQuery = trim($_GET['q'] ?? '');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -22,36 +31,105 @@ $navAktif = function ($target) use ($scriptName) {
   </script>
   <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= filemtime(__DIR__ . '/../assets/css/style.css') ?>">
 </head>
-<body<?= !empty($nav_melayang) ? ' class="nav-float"' : '' ?>>
+<body class="<?= trim((!empty($nav_melayang) ? 'nav-float ' : '') . ($pakaiAppShell ? 'app-body' : '')) ?>">
+
+<?php if ($pakaiAppShell): ?>
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar">
+    <div class="sidebar-brand">
+      <a href="<?= BASE_URL ?>/index.php" class="sidebar-brand-link">
+        <span class="sidebar-logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        </span>
+        <span>Lokerin</span>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Menu utama">
+      <?php if (sudah_login_admin()): ?>
+        <a class="sidebar-link<?= $inAdmin ? $navAktif('dashboard.php') : '' ?>" href="<?= BASE_URL ?>/admin/dashboard.php">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <div class="sidebar-label">Manajemen Loker</div>
+        <a class="sidebar-link<?= $inAdmin ? $navAktif('loker.php') : '' ?>" href="<?= BASE_URL ?>/admin/loker.php">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Data Loker</span>
+        </a>
+        <a class="sidebar-link<?= $inAdmin ? $navAktif('peminjaman.php') : '' ?>" href="<?= BASE_URL ?>/admin/peminjaman.php">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Data Peminjaman</span>
+        </a>
+        <a class="sidebar-link<?= $inAdmin ? $navAktif('pengembalian.php') : '' ?>" href="<?= BASE_URL ?>/admin/pengembalian.php">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Data Pengembalian</span>
+        </a>
+      <?php else: ?>
+        <a class="sidebar-link<?= $inUser ? $navAktif('dashboard.php') : '' ?>" href="<?= BASE_URL ?>/user/dashboard.php">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <div class="sidebar-label">Layanan Loker</div>
+        <a class="sidebar-link<?= $inUser ? $navAktif('ketersediaan.php') : '' ?>" href="<?= BASE_URL ?>/user/ketersediaan.php">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Cek Ketersediaan Loker</span>
+        </a>
+        <a class="sidebar-link<?= $inUser ? $navAktif('riwayat.php') : '' ?>" href="<?= BASE_URL ?>/user/riwayat.php">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Riwayat Peminjaman</span>
+        </a>
+      <?php endif; ?>
+      <div class="sidebar-label">Akun</div>
+      <a class="sidebar-link sidebar-logout" href="<?= BASE_URL ?>/logout.php">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>Logout</span>
+      </a>
+    </nav>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="app-topbar-left">
+        <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Buka atau tutup menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <form class="topbar-search" method="get" action="<?= e($searchAction) ?>">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" name="q" value="<?= e($searchQuery) ?>" placeholder="Cari nomor loker..." aria-label="Cari nomor loker">
+        </form>
+      </div>
+      <div class="app-user-info">
+        <span class="app-user-badge"><?= e($labelPeran) ?></span>
+        <span class="app-user-name"><?= e($namaAkun) ?></span>
+        <div class="app-avatar" title="<?= e($namaAkun) ?>">
+          <?= e($inisialAkun) ?>
+          <span class="app-avatar-dot" aria-hidden="true"></span>
+        </div>
+      </div>
+    </header>
+
+    <?php if ($flash): ?>
+      <div class="flash-wrap"><div class="alert alert-<?= e($flash['tipe']) ?>"><?= e($flash['pesan']) ?></div></div>
+    <?php endif; ?>
+    <main class="app-content<?= $dashHero ? ' is-dash' : '' ?>">
+<?php else: ?>
 <header class="navbar">
   <div class="container nav-inner">
     <a class="brand" href="<?= BASE_URL ?>/index.php"><img src="<?= BASE_URL ?>/assets/img/logo.png" alt="Lokerin"></a>
     <button class="nav-toggle" id="navToggle" aria-label="Menu">&#9776;</button>
     <nav id="navMenu">
-      <?php if (!$penuh && sudah_login_admin()): ?>
-        <a class="nav-link<?= $inAdmin ? $navAktif('dashboard.php') : '' ?>" href="<?= BASE_URL ?>/admin/dashboard.php">Dashboard</a>
-        <a class="nav-link<?= $inAdmin ? $navAktif('loker.php') : '' ?>" href="<?= BASE_URL ?>/admin/loker.php">Data Loker</a>
-        <a class="nav-link<?= $inAdmin ? $navAktif('peminjaman.php') : '' ?>" href="<?= BASE_URL ?>/admin/peminjaman.php">Data Peminjaman</a>
-        <a class="nav-link<?= $inAdmin ? $navAktif('pengembalian.php') : '' ?>" href="<?= BASE_URL ?>/admin/pengembalian.php">Data Pengembalian</a>
+      <a class="nav-link" href="<?= BASE_URL ?>/index.php#beranda">Beranda</a>
+      <a class="nav-link" href="<?= BASE_URL ?>/index.php#tentang">Tentang</a>
+      <a class="nav-link" href="<?= BASE_URL ?>/index.php#kontak">Kontak</a>
+      <?php if (sudah_login_admin()): ?>
+        <a class="nav-link" href="<?= BASE_URL ?>/admin/dashboard.php">Dashboard Admin</a>
         <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/logout.php">Logout</a>
-      <?php elseif (!$penuh && sudah_login()): ?>
-        <a class="nav-link<?= $inUser ? $navAktif('dashboard.php') : '' ?>" href="<?= BASE_URL ?>/user/dashboard.php">Dashboard</a>
-        <a class="nav-link<?= $inUser ? $navAktif('ketersediaan.php') : '' ?>" href="<?= BASE_URL ?>/user/ketersediaan.php">Cek Ketersediaan Loker</a>
-        <a class="nav-link<?= $inUser ? $navAktif('riwayat.php') : '' ?>" href="<?= BASE_URL ?>/user/riwayat.php">Riwayat Peminjaman</a>
+      <?php elseif (sudah_login()): ?>
+        <a class="nav-link" href="<?= BASE_URL ?>/user/dashboard.php">Dashboard</a>
         <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/logout.php">Logout</a>
       <?php else: ?>
-        <a class="nav-link" href="<?= BASE_URL ?>/index.php#beranda">Beranda</a>
-        <a class="nav-link" href="<?= BASE_URL ?>/index.php#tentang">Tentang</a>
-        <a class="nav-link" href="<?= BASE_URL ?>/index.php#kontak">Kontak</a>
-        <?php if (sudah_login_admin()): ?>
-          <a class="nav-link" href="<?= BASE_URL ?>/admin/dashboard.php">Dashboard Admin</a>
-          <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/logout.php">Logout</a>
-        <?php elseif (sudah_login()): ?>
-          <a class="nav-link" href="<?= BASE_URL ?>/user/dashboard.php">Dashboard</a>
-          <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/logout.php">Logout</a>
-        <?php else: ?>
-          <a class="btn btn-primary btn-sm" href="<?= BASE_URL ?>/login.php">Login</a>
-        <?php endif; ?>
+        <a class="btn btn-primary btn-sm" href="<?= BASE_URL ?>/login.php">Login</a>
       <?php endif; ?>
     </nav>
   </div>
@@ -60,3 +138,4 @@ $navAktif = function ($target) use ($scriptName) {
   <div class="flash-wrap"><div class="alert alert-<?= e($flash['tipe']) ?>"><?= e($flash['pesan']) ?></div></div>
 <?php endif; ?>
 <main class="<?= $penuh ? 'main-full' : 'container main' ?>">
+<?php endif; ?>

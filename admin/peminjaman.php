@@ -103,7 +103,7 @@ require __DIR__ . '/../includes/header.php';
           <td><?= e($r['Nama_admin']) ?></td>
           <td><span class="badge badge-dipinjam"><?= e($r['Status_Peminjaman']) ?></span></td>
           <td>
-            <form method="post" data-confirm="Tandai loker <?= e($r['Nomer_loker']) ?> sudah dikembalikan?">
+            <form method="post" data-confirm="Tandai loker <?= e($r['Nomer_loker']) ?> sudah dikembalikan?" data-confirm-title="Konfirmasi Pengembalian" data-confirm-ok="Kembalikan">
               <?= csrf_field() ?>
               <input type="hidden" name="aksi" value="kembalikan">
               <input type="hidden" name="id_peminjaman" value="<?= (int)$r['id_peminjaman'] ?>">
