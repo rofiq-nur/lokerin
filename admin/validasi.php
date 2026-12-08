@@ -197,7 +197,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="inline-form">
       <button type="button" class="btn btn-primary btn-sm" id="btnStartScan">Aktifkan Kamera</button>
       <button type="button" class="btn btn-outline btn-sm" id="btnStopScan" style="display:none">Matikan Kamera</button>
-      <label class="btn btn-outline btn-sm" for="qrFileInput" style="margin:0;cursor:pointer">Scan dari Gambar</label>
+      <button type="button" class="btn btn-outline btn-sm" id="btnScanFile">Scan dari Gambar</button>
       <input type="file" id="qrFileInput" accept="image/*" capture="environment" style="display:none">
     </div>
     <div id="secureContextHint" style="display:none;margin-top:10px"></div>
@@ -331,6 +331,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var btnStop = document.getElementById('btnStopScan');
   var cameraWrap = document.getElementById('cameraSelectWrap');
   var cameraSelect = document.getElementById('cameraSelect');
+  var btnScanFile = document.getElementById('btnScanFile');
   var qrFileInput = document.getElementById('qrFileInput');
   var secureHint = document.getElementById('secureContextHint');
   var kodeInput = document.getElementById('kodeQrisInput');
@@ -346,8 +347,15 @@ document.addEventListener('DOMContentLoaded', function () {
     return typeof window.BarcodeDetector === 'function';
   }
 
-  function hasAnyDecoder() {
-    return hasNativeDetector() || typeof window.jsQR === 'function';
+  function showLocalhostHint(labelText) {
+    var localhostUrl = 'http://localhost' + window.location.pathname + window.location.search;
+    secureHint.innerHTML = '';
+    var link = document.createElement('a');
+    link.className = 'btn btn-outline btn-sm';
+    link.href = localhostUrl;
+    link.textContent = labelText;
+    secureHint.appendChild(link);
+    secureHint.style.display = 'block';
   }
 
   function setStatus(msg, isErr) {
@@ -450,11 +458,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
   async function openCameraStream(deviceId) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      var localhostUrl = 'http://localhost' + window.location.pathname + window.location.search;
       if (!window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
         setStatus('Kamera diblokir karena alamat belum menggunakan localhost atau HTTPS.', true);
-        secureHint.innerHTML = '<a class="btn btn-outline btn-sm" href="' + localhostUrl + '">Buka via localhost agar kamera aktif</a>';
-        secureHint.style.display = 'block';
+        showLocalhostHint('Buka via localhost agar kamera aktif');
       } else {
         setStatus('Browser tidak mendukung akses kamera. Gunakan Scan dari Gambar atau Input Manual ID Peminjam.', true);
       }
@@ -533,10 +539,8 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   if (!window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-    var altUrl = 'http://localhost' + window.location.pathname + window.location.search;
     setStatus('Untuk mengakses kamera, buka halaman ini melalui localhost atau HTTPS.', true);
-    secureHint.innerHTML = '<a class="btn btn-outline btn-sm" href="' + altUrl + '">Buka via localhost</a>';
-    secureHint.style.display = 'block';
+    showLocalhostHint('Buka via localhost');
   } else if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setStatus('Kamera tidak didukung di browser ini. Gunakan Scan dari Gambar atau Input Manual ID Peminjam.', true);
   }
@@ -554,6 +558,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (stream) {
       openCameraStream(cameraSelect.value);
     }
+  });
+
+  btnScanFile.addEventListener('click', function () {
+    qrFileInput.click();
   });
 
   qrFileInput.addEventListener('change', function () {
