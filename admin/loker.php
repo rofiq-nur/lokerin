@@ -147,7 +147,13 @@ require __DIR__ . '/../includes/header.php';
 <div class="page-hero-bar">
   <div>
     <h1>Data Loker</h1>
-    <p class="page-hero-sub">Kelola inventaris loker, pantau ketersediaan, dan perbarui status unit.</p>
+    <p class="page-hero-sub">Kelola inventaris unit loker, pantau ketersediaan, dan perbarui status operasional.</p>
+  </div>
+  <div class="page-hero-actions">
+    <button type="button" class="btn-indigo" id="btnOpenAddLoker">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>Tambah Loker</span>
+    </button>
   </div>
 </div>
 
@@ -159,52 +165,32 @@ require __DIR__ . '/../includes/header.php';
     </span>
   </div>
   <div class="mini-stat">
-    <div><div class="mini-stat-label">Tersedia</div><div class="mini-stat-val"><?= $ringkasan['tersedia'] ?></div><div class="mini-stat-sub">Siap digunakan</div></div>
+    <div><div class="mini-stat-label">Tersedia</div><div class="mini-stat-val"><?= $ringkasan['tersedia'] ?></div><div class="mini-stat-sub">Siap dipinjam pengguna</div></div>
     <span class="dash-stat-icon dash-ic-green" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
     </span>
   </div>
   <div class="mini-stat">
-    <div><div class="mini-stat-label">Dipinjam</div><div class="mini-stat-val"><?= $ringkasan['dipinjam'] ?></div><div class="mini-stat-sub">Sedang digunakan</div></div>
+    <div><div class="mini-stat-label">Dipinjam</div><div class="mini-stat-val"><?= $ringkasan['dipinjam'] ?></div><div class="mini-stat-sub"><?= $ringkasan['dipesan'] ?> unit dipesan</div></div>
     <span class="dash-stat-icon dash-ic-blue" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg>
     </span>
   </div>
   <div class="mini-stat">
-    <div><div class="mini-stat-label">Perlu Perbaikan</div><div class="mini-stat-val"><?= $ringkasan['diperbaiki'] ?></div><div class="mini-stat-sub"><?= $ringkasan['dipesan'] ?> loker dipesan</div></div>
+    <div><div class="mini-stat-label">Perlu Perbaikan</div><div class="mini-stat-val"><?= $ringkasan['diperbaiki'] ?></div><div class="mini-stat-sub">Unit nonaktif sementara</div></div>
     <span class="dash-stat-icon dash-ic-amber" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
     </span>
   </div>
 </div>
 
-<section class="modern-panel">
-  <div class="modern-panel-head">
-    <h2>Tambah Loker Baru</h2>
-    <span class="modern-panel-sub">Masukkan unit baru ke dalam inventaris</span>
-  </div>
-  <div class="modern-panel-body">
-    <form method="post" class="inline-form">
-      <?= csrf_field() ?>
-      <input type="hidden" name="aksi" value="tambah">
-      <input type="text" name="nomer_loker" class="input-kode" maxlength="10" placeholder="Misal: C01" required>
-      <select name="status_loker" aria-label="Status loker baru">
-        <option value="Tersedia">Tersedia</option>
-        <option value="Dipinjam">Dipinjam</option>
-        <option value="Diperbaiki">Diperbaiki</option>
-      </select>
-      <button class="btn btn-primary btn-sm" type="submit">Tambah Loker</button>
-    </form>
-  </div>
-</section>
-
 <div class="modern-toolbar">
-  <div class="filter-tabs">
-    <a class="filter-tab <?= $filter === 'semua' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=semua<?= $qSearch ?>">Semua (<?= $ringkasan['total'] ?>)</a>
-    <a class="filter-tab <?= $filter === 'tersedia' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=tersedia<?= $qSearch ?>">Tersedia (<?= $ringkasan['tersedia'] ?>)</a>
-    <a class="filter-tab <?= $filter === 'dipesan' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=dipesan<?= $qSearch ?>">Dipesan (<?= $ringkasan['dipesan'] ?>)</a>
-    <a class="filter-tab <?= $filter === 'dipinjam' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=dipinjam<?= $qSearch ?>">Dipinjam (<?= $ringkasan['dipinjam'] ?>)</a>
-    <a class="filter-tab <?= $filter === 'diperbaiki' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=diperbaiki<?= $qSearch ?>">Diperbaiki (<?= $ringkasan['diperbaiki'] ?>)</a>
+  <div class="seg-tabs">
+    <a class="seg-tab <?= $filter === 'semua' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=semua<?= $qSearch ?>">Semua (<?= $ringkasan['total'] ?>)</a>
+    <a class="seg-tab <?= $filter === 'tersedia' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=tersedia<?= $qSearch ?>">Tersedia (<?= $ringkasan['tersedia'] ?>)</a>
+    <a class="seg-tab <?= $filter === 'dipesan' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=dipesan<?= $qSearch ?>">Dipesan (<?= $ringkasan['dipesan'] ?>)</a>
+    <a class="seg-tab <?= $filter === 'dipinjam' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=dipinjam<?= $qSearch ?>">Dipinjam (<?= $ringkasan['dipinjam'] ?>)</a>
+    <a class="seg-tab <?= $filter === 'diperbaiki' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=diperbaiki<?= $qSearch ?>">Diperbaiki (<?= $ringkasan['diperbaiki'] ?>)</a>
   </div>
   <form method="get" class="modern-search">
     <input type="hidden" name="status" value="<?= e($filter) ?>">
@@ -219,58 +205,151 @@ require __DIR__ . '/../includes/header.php';
 
 <section class="modern-panel">
   <div class="modern-panel-head">
-    <h2>Daftar Loker</h2>
+    <h2>Daftar Unit Loker</h2>
     <span class="modern-panel-sub">Menampilkan <?= count($lokers) ?> dari <?= $ringkasan['total'] ?> unit</span>
   </div>
   <div class="table-wrap">
     <table>
-    <thead>
-      <tr>
-        <th>No</th>
-        <th>Nomor Loker</th>
-        <th>Status</th>
-        <th>Edit Loker</th>
-        <th>Hapus</th>
-      </tr>
-    </thead>
-    <tbody>
-      <?php if (!$lokers): ?>
-        <tr><td colspan="5" class="muted">Tidak ada data loker untuk filter ini.</td></tr>
-      <?php else: foreach ($lokers as $i => $l):
-        $labelStatus = label_status_loker($l['Status_loker']);
-        $badgeClass = class_badge_loker($l['Status_loker']);
-      ?>
+      <thead>
         <tr>
-          <td><?= $i + 1 ?></td>
-          <td><strong><?= e($l['Nomer_loker']) ?></strong></td>
-          <td><span class="badge badge-<?= e($badgeClass) ?>"><?= e($labelStatus) ?></span></td>
-          <td>
-            <form method="post" class="inline-form">
-              <?= csrf_field() ?>
-              <input type="hidden" name="aksi" value="edit">
-              <input type="hidden" name="filter" value="<?= e($filter === 'semua' ? '' : $filter) ?>">
-              <input type="hidden" name="id_loker" value="<?= (int)$l['Id_loker'] ?>">
-              <input type="text" name="nomer_loker" class="input-kode" value="<?= e($l['Nomer_loker']) ?>" maxlength="10" required aria-label="Nomor loker">
-              <select name="status_loker" aria-label="Status loker">
-                <?php foreach ($statusValid as $st): ?>
-                  <option value="<?= e($st) ?>" <?= $labelStatus === $st ? 'selected' : '' ?>><?= e($st) ?></option>
-                <?php endforeach; ?>
-              </select>
-              <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
-            </form>
-          </td>
-          <td>
-            <form method="post" data-confirm="Hapus loker <?= e($l['Nomer_loker']) ?>?" data-confirm-title="Konfirmasi Hapus" data-confirm-ok="Hapus">
-              <?= csrf_field() ?>
-              <input type="hidden" name="aksi" value="hapus">
-              <input type="hidden" name="id_loker" value="<?= (int)$l['Id_loker'] ?>">
-              <button class="btn btn-outline btn-sm" type="submit">Hapus</button>
-            </form>
-          </td>
+          <th>Unit Loker</th>
+          <th>Status Operasional</th>
+          <th>Aksi</th>
         </tr>
-      <?php endforeach; endif; ?>
-    </tbody>
+      </thead>
+      <tbody>
+        <?php if (!$lokers): ?>
+          <tr><td colspan="3" class="muted">Tidak ada data loker untuk filter ini.</td></tr>
+        <?php else: foreach ($lokers as $l):
+          $labelStatus = label_status_loker($l['Status_loker']);
+          $badgeClass = class_badge_loker($l['Status_loker']);
+        ?>
+          <tr>
+            <td>
+              <div class="dash-loker-chip">
+                <span class="dash-loker-badge is-<?= e($badgeClass) ?>"><?= e($l['Nomer_loker']) ?></span>
+                <div>
+                  <div style="font-weight:700;color:#0f172a">Loker <?= e($l['Nomer_loker']) ?></div>
+                  <small class="muted">ID Unit #<?= (int)$l['Id_loker'] ?></small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge status-dot badge-<?= e($badgeClass) ?>"><?= e($labelStatus) ?></span>
+            </td>
+            <td>
+              <div class="inline-form">
+                <button
+                  type="button"
+                  class="btn-soft"
+                  data-edit-loker
+                  data-id="<?= (int)$l['Id_loker'] ?>"
+                  data-nomor="<?= e($l['Nomer_loker']) ?>"
+                  data-status="<?= e($labelStatus) ?>"
+                >Edit</button>
+                <form method="post" data-confirm="Hapus loker <?= e($l['Nomer_loker']) ?>?" data-confirm-title="Konfirmasi Hapus Loker" data-confirm-ok="Hapus">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="aksi" value="hapus">
+                  <input type="hidden" name="id_loker" value="<?= (int)$l['Id_loker'] ?>">
+                  <button class="btn-danger-soft" type="submit">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <?php endforeach; endif; ?>
+      </tbody>
     </table>
   </div>
 </section>
+
+<!-- Modal Tambah Loker -->
+<div class="admin-modal-backdrop" id="modalAddLoker">
+  <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="addLokerTitle">
+    <div class="admin-modal-head">
+      <h3 id="addLokerTitle">Tambah Loker Baru</h3>
+      <button type="button" class="admin-modal-close" data-close-modal="modalAddLoker" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="admin-modal-body">
+      <form method="post">
+        <?= csrf_field() ?>
+        <input type="hidden" name="aksi" value="tambah">
+        <label for="addNomorLoker">Nomor / Kode Loker</label>
+        <input id="addNomorLoker" type="text" name="nomer_loker" maxlength="10" placeholder="Contoh: C01" required>
+        <label for="addStatusLoker">Status Awal</label>
+        <select id="addStatusLoker" name="status_loker">
+          <option value="Tersedia">Tersedia</option>
+          <option value="Dipinjam">Dipinjam</option>
+          <option value="Diperbaiki">Diperbaiki</option>
+        </select>
+        <div class="admin-modal-foot">
+          <button type="button" class="btn btn-outline btn-sm" data-close-modal="modalAddLoker">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm">Simpan Loker</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edit Loker -->
+<div class="admin-modal-backdrop" id="modalEditLoker">
+  <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="editLokerTitle">
+    <div class="admin-modal-head">
+      <h3 id="editLokerTitle">Edit Data Loker</h3>
+      <button type="button" class="admin-modal-close" data-close-modal="modalEditLoker" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="admin-modal-body">
+      <form method="post">
+        <?= csrf_field() ?>
+        <input type="hidden" name="aksi" value="edit">
+        <input type="hidden" name="filter" value="<?= e($filter === 'semua' ? '' : $filter) ?>">
+        <input type="hidden" name="id_loker" id="editIdLoker">
+        <label for="editNomorLoker">Nomor / Kode Loker</label>
+        <input id="editNomorLoker" type="text" name="nomer_loker" maxlength="10" required>
+        <label for="editStatusLoker">Status Operasional</label>
+        <select id="editStatusLoker" name="status_loker">
+          <?php foreach ($statusValid as $st): ?>
+            <option value="<?= e($st) ?>"><?= e($st) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <div class="admin-modal-foot">
+          <button type="button" class="btn btn-outline btn-sm" data-close-modal="modalEditLoker">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var addModal = document.getElementById('modalAddLoker');
+  var editModal = document.getElementById('modalEditLoker');
+  function openModal(m) { if (m) m.classList.add('open'); }
+  function closeModal(m) { if (m) m.classList.remove('open'); }
+
+  document.getElementById('btnOpenAddLoker').addEventListener('click', function () {
+    openModal(addModal);
+  });
+  document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      closeModal(document.getElementById(btn.dataset.closeModal));
+    });
+  });
+  [addModal, editModal].forEach(function (m) {
+    m.addEventListener('click', function (e) { if (e.target === m) closeModal(m); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeModal(addModal); closeModal(editModal); }
+  });
+  document.querySelectorAll('[data-edit-loker]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.getElementById('editLokerTitle').textContent = 'Edit Loker ' + (btn.dataset.nomor || '');
+      document.getElementById('editIdLoker').value = btn.dataset.id || '';
+      document.getElementById('editNomorLoker').value = btn.dataset.nomor || '';
+      document.getElementById('editStatusLoker').value = btn.dataset.status || 'Tersedia';
+      openModal(editModal);
+    });
+  });
+});
+</script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

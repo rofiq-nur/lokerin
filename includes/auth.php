@@ -230,6 +230,7 @@ function render_dash_stats(array $ringkasan) {
         </div>
         <div class="dash-stat-val"><?= $dipinjam ?></div>
         <div class="dash-stat-meta"><b><?= $pctDipinjam ?>%</b> terpakai<?= $dipesan > 0 ? ' &middot; ' . $dipesan . ' dipesan' : '' ?></div>
+        <div class="dash-stat-bar" aria-hidden="true"><span class="dash-stat-bar-fill is-blue" style="width:<?= $pctDipinjam ?>%"></span></div>
       </div>
 
       <div class="dash-stat-card">
@@ -241,6 +242,7 @@ function render_dash_stats(array $ringkasan) {
         </div>
         <div class="dash-stat-val"><?= $tersedia ?></div>
         <div class="dash-stat-meta"><b><?= $pctTersedia ?>%</b> siap dipinjam</div>
+        <div class="dash-stat-bar" aria-hidden="true"><span class="dash-stat-bar-fill is-green" style="width:<?= $pctTersedia ?>%"></span></div>
       </div>
 
       <div class="dash-stat-card">
@@ -288,14 +290,34 @@ function render_kartu_loker(array $l, array $opsi = []) {
         ? tgl_indo($l['tanggal_peminjaman'])
         : '';
 
+    if ($badgeClass === 'tersedia') {
+        $subSingkat = 'Siap dipinjam sekarang';
+    } elseif ($badgeClass === 'menunggu') {
+        $subSingkat = $milikSendiri ? 'Menunggu validasi QRIS' : 'Sudah dipesan pengguna';
+    } elseif ($badgeClass === 'dipinjam') {
+        $subSingkat = $milikSendiri
+            ? ('Dipinjam oleh kamu' . ($tampilTanggal !== '' ? ' · ' . $tampilTanggal : ''))
+            : 'Sedang digunakan';
+    } else {
+        $subSingkat = 'Dalam pemeliharaan';
+    }
+
     ob_start();
     ?>
-    <div class="unit-card">
-      <div class="unit-head is-<?= e($badgeClass) ?>"><?= e($nomor) ?></div>
+    <div class="unit-card<?= $milikSendiri ? ' is-mine' : '' ?>" data-loker-card data-nomor="<?= e(strtolower($nomor)) ?>">
+      <div class="unit-head is-<?= e($badgeClass) ?>">
+        <span class="unit-code-label"><?= e($nomor) ?></span>
+        <span class="unit-status-pill is-<?= e($badgeClass) ?>">
+          <i class="unit-pill-dot" aria-hidden="true"></i><?= e($labelStatus) ?>
+        </span>
+      </div>
       <div class="unit-body">
         <div>
-          <div class="unit-preview">
+          <div class="unit-preview is-<?= e($badgeClass) ?>">
             <div class="unit-preview-bg" aria-hidden="true"></div>
+            <?php if ($milikSendiri): ?>
+              <span class="unit-mine-tag">Milik Kamu</span>
+            <?php endif; ?>
             <div class="unit-locker-box" aria-hidden="true">
               <div class="unit-locker-vents"><span></span><span></span><span></span></div>
               <div class="unit-locker-tag"><?= e($nomor) ?></div>
@@ -303,7 +325,7 @@ function render_kartu_loker(array $l, array $opsi = []) {
             </div>
           </div>
           <p class="unit-title">Loker <?= e($nomor) ?></p>
-          <p class="unit-status is-<?= e($badgeClass) ?>"><?= e(strtoupper($labelStatus)) ?></p>
+          <p class="unit-subtitle"><?= e($subSingkat) ?></p>
         </div>
         <div class="unit-actions">
           <button
@@ -315,17 +337,26 @@ function render_kartu_loker(array $l, array $opsi = []) {
             data-peminjam="<?= e($tampilPeminjam) ?>"
             data-tanggal="<?= e($tampilTanggal) ?>"
             data-ket="<?= e($ket) ?>"
-          >Detail</button>
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Detail</span>
+          </button>
           <?php if ($mode === 'admin'): ?>
-            <a class="unit-btn unit-btn-edit" href="<?= BASE_URL ?>/admin/loker.php?status=<?= e($badgeClass) ?>">Edit</a>
+            <a class="unit-btn unit-btn-edit" href="<?= BASE_URL ?>/admin/loker.php?status=<?= e($badgeClass) ?>">Kelola</a>
           <?php elseif ($l['Status_loker'] === 'Tersedia' && !$punyaAktif): ?>
             <form method="post" action="<?= BASE_URL ?>/user/pinjam.php" data-confirm="Pinjam loker <?= e($nomor) ?>?" data-confirm-title="Konfirmasi Peminjaman" data-confirm-ok="Pinjam">
               <?= csrf_field() ?>
               <input type="hidden" name="id_loker" value="<?= (int)$l['Id_loker'] ?>">
-              <button class="unit-btn unit-btn-pinjam" type="submit">Pinjam</button>
+              <button class="unit-btn unit-btn-pinjam" type="submit">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                <span>Pinjam</span>
+              </button>
             </form>
           <?php elseif (($l['Status_loker'] === 'Dipinjam' || $l['Status_loker'] === 'Dipesan') && $milikSendiri && !empty($l['id_peminjaman'])): ?>
-            <a class="unit-btn unit-btn-kembali" href="<?= BASE_URL ?>/user/qris.php?id=<?= (int)$l['id_peminjaman'] ?>"><?= $l['Status_loker'] === 'Dipesan' ? 'QRIS Pinjam' : 'QRIS Kembali' ?></a>
+            <a class="unit-btn unit-btn-kembali" href="<?= BASE_URL ?>/user/qris.php?id=<?= (int)$l['id_peminjaman'] ?>">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v3h-3"/><path d="M14 20h7"/></svg>
+              <span><?= $l['Status_loker'] === 'Dipesan' ? 'QRIS Pinjam' : 'QRIS Kembali' ?></span>
+            </a>
           <?php elseif ($l['Status_loker'] === 'Tersedia'): ?>
             <button type="button" class="unit-btn unit-btn-disabled" disabled title="Kembalikan loker yang sedang dipinjam terlebih dahulu">Pinjam</button>
           <?php endif; ?>
