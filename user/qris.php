@@ -46,6 +46,11 @@ require __DIR__ . '/../includes/header.php';
   $isKembali = ($st === 'Dipinjam' || $st === 'Menunggu Kembali');
   $aksiQris = $isKembali ? 'KEMBALI' : 'PINJAM';
   $kodeQris = buat_kode_qris($aksiQris, $idPeminjam, $tx['Nomer_loker'], $tx['id_peminjaman']);
+  $isModeKembali = ($isKembali || $st === 'Dikembalikan');
+  $labelNomorTx = $isModeKembali ? 'Nomor Pengembalian' : 'Nomor Peminjaman';
+  $nomorTx = $isModeKembali
+      ? format_nomor_pengembalian($tx['id_peminjaman'])
+      : format_nomor_peminjaman($tx['id_peminjaman']);
 ?>
   <div class="qris-wrap">
     <div class="qris-card">
@@ -72,7 +77,7 @@ require __DIR__ . '/../includes/header.php';
           <div class="qris-frame" id="qrisTarget" data-qris="<?= e($kodeQris) ?>"></div>
           <div><span class="qris-code-box"><?= e($kodeQris) ?></span></div>
           <p class="muted" style="font-size:12.5px;margin:10px 0 0">
-            Jika kamera admin tidak tersedia, sebutkan <strong>ID Peminjam: <?= $idPeminjam ?></strong> dan <strong>Nomor Loker: <?= e($tx['Nomer_loker']) ?></strong>.
+            Jika kamera admin tidak tersedia, sebutkan <strong><?= e($labelNomorTx) ?>: <?= e($nomorTx) ?></strong> dan <strong>Nomor Loker: <?= e($tx['Nomer_loker']) ?></strong>.
           </p>
           <p class="muted" id="qrisLiveStatus" style="font-size:12px;margin:6px 0 0">
             Status akan diperbarui otomatis setelah divalidasi admin.
@@ -80,7 +85,7 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
 
         <div class="qris-meta">
-          <div class="qris-meta-row"><span class="muted">ID Peminjam</span><strong>#<?= $idPeminjam ?></strong></div>
+          <div class="qris-meta-row"><span class="muted"><?= e($labelNomorTx) ?></span><strong><?= e($nomorTx) ?></strong></div>
           <div class="qris-meta-row"><span class="muted">Nama Peminjam</span><strong><?= e($_SESSION['nama']) ?></strong></div>
           <div class="qris-meta-row"><span class="muted">Nomor Loker</span><strong><?= e($tx['Nomer_loker']) ?></strong></div>
           <div class="qris-meta-row"><span class="muted">Tanggal Pinjam</span><strong><?= e(tgl_indo($tx['tanggal_peminjaman'])) ?></strong></div>

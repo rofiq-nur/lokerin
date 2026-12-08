@@ -74,102 +74,203 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['aksi'] ?? '', ['va
 }
 
 $q = trim($_GET['q'] ?? '');
-$sql = "
+$qParsed = parse_kode_qris($q);
+$qTxId = $qParsed['id_peminjaman'] > 0 ? $qParsed['id_peminjaman'] : (ctype_digit($q) ? (int)$q : 0);
+
+$whereSearch = '';
+if ($q !== '') {
+    $whereSearch = " AND (l.Nomer_loker LIKE ? OR u.Nama LIKE ? OR u.email LIKE ? OR p.id_peminjaman = ?)";
+}
+
+$sqlMenunggu = "
     SELECT p.id_peminjaman, p.tanggal_peminjaman, p.Status_Peminjaman,
-           l.Nomer_loker, u.Id_Peminjam, u.Nama AS nama_peminjam, u.email, u.No_tlpn,
+           l.Nomer_loker, u.Nama AS nama_peminjam, u.email, u.No_tlpn,
            a.Nama_admin
     FROM peminjaman p
     JOIN loker l ON l.Id_loker = p.Id_loker
     JOIN peminjam u ON u.Id_Peminjam = p.Id_Peminjam
     JOIN admin a ON a.id_admin = p.id_admin
-    WHERE p.Status_Peminjaman IN ('Menunggu Validasi', 'Dipinjam', 'Menunggu Kembali')
+    WHERE p.Status_Peminjaman = 'Menunggu Validasi'
+    $whereSearch
+    ORDER BY p.id_peminjaman DESC
 ";
-if ($q !== '') {
-    $sql .= " AND (l.Nomer_loker LIKE ? OR u.Nama LIKE ? OR u.email LIKE ? OR CAST(u.Id_Peminjam AS CHAR) = ?)";
-}
-$sql .= " ORDER BY p.id_peminjaman DESC";
 
-$stmt = $db->prepare($sql);
+$sqlAktif = "
+    SELECT p.id_peminjaman, p.tanggal_peminjaman, p.Status_Peminjaman,
+           l.Nomer_loker, u.Nama AS nama_peminjam, u.email, u.No_tlpn,
+           a.Nama_admin
+    FROM peminjaman p
+    JOIN loker l ON l.Id_loker = p.Id_loker
+    JOIN peminjam u ON u.Id_Peminjam = p.Id_Peminjam
+    JOIN admin a ON a.id_admin = p.id_admin
+    WHERE p.Status_Peminjaman IN ('Dipinjam', 'Menunggu Kembali')
+    $whereSearch
+    ORDER BY p.id_peminjaman DESC
+";
+
+$stmtMenunggu = $db->prepare($sqlMenunggu);
+$stmtAktif = $db->prepare($sqlAktif);
 if ($q !== '') {
     $like = '%' . $q . '%';
-    $stmt->bind_param('ssss', $like, $like, $like, $q);
+    $stmtMenunggu->bind_param('sssi', $like, $like, $like, $qTxId);
+    $stmtAktif->bind_param('sssi', $like, $like, $like, $qTxId);
 }
-$stmt->execute();
-$rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$stmtMenunggu->execute();
+$menungguRows = $stmtMenunggu->get_result()->fetch_all(MYSQLI_ASSOC);
+
+$stmtAktif->execute();
+$rows = $stmtAktif->get_result()->fetch_all(MYSQLI_ASSOC);
+$jumlahMenunggu = count($menungguRows);
+$jumlahAktif = count($rows);
 
 $judul = 'Data Peminjaman';
 require __DIR__ . '/../includes/header.php';
 ?>
-<h1 class="page-title">Data Peminjaman</h1>
-
-<div class="filter-bar">
-  <span class="muted">Menampilkan peminjaman aktif &amp; menunggu validasi QRIS (<?= count($rows) ?> data).</span>
-  <div class="inline-form">
-    <a class="btn btn-primary btn-sm" href="<?= BASE_URL ?>/admin/validasi.php">Buka Scanner QRIS</a>
-    <form method="get" class="search-form">
-      <input type="text" name="q" value="<?= e($q) ?>" placeholder="Cari loker / ID / nama...">
-      <button class="btn btn-outline btn-sm" type="submit">Cari</button>
-      <?php if ($q !== ''): ?><a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/admin/peminjaman.php">Reset</a><?php endif; ?>
-    </form>
+<div class="page-hero-bar">
+  <div>
+    <h1>Data Peminjaman</h1>
+    <p class="page-hero-sub">Pantau pengajuan, transaksi aktif, dan validasi peminjaman loker.</p>
+  </div>
+  <div class="page-hero-actions">
+    <a class="btn-indigo" href="<?= BASE_URL ?>/admin/validasi.php">Buka Scanner QRIS</a>
   </div>
 </div>
 
-<div class="card table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>ID Peminjam</th>
-        <th>Nomor Loker</th>
-        <th>Peminjam</th>
-        <th>Kontak</th>
-        <th>Tanggal Pinjam</th>
-        <th>Admin</th>
-        <th>Status</th>
-        <th>Aksi</th>
-      </tr>
-    </thead>
-    <tbody>
-      <?php if (!$rows): ?>
-        <tr><td colspan="8" class="muted">Belum ada loker yang dipinjam atau menunggu validasi.</td></tr>
-      <?php else: foreach ($rows as $r):
-        $st = $r['Status_Peminjaman'];
-      ?>
+<div class="mini-stats">
+  <div class="mini-stat">
+    <div>
+      <div class="mini-stat-label">Menunggu Validasi</div>
+      <div class="mini-stat-val"><?= $jumlahMenunggu ?></div>
+      <div class="mini-stat-sub">Pengajuan peminjaman baru</div>
+    </div>
+    <span class="dash-stat-icon dash-ic-amber" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    </span>
+  </div>
+  <div class="mini-stat">
+    <div>
+      <div class="mini-stat-label">Peminjaman Aktif</div>
+      <div class="mini-stat-val"><?= $jumlahAktif ?></div>
+      <div class="mini-stat-sub">Loker sedang digunakan</div>
+    </div>
+    <span class="dash-stat-icon dash-ic-blue" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg>
+    </span>
+  </div>
+</div>
+
+<div class="modern-toolbar">
+  <span class="muted"><?= $q !== '' ? 'Hasil pencarian untuk "' . e($q) . '"' : 'Kelola antrean validasi pengambilan kunci.' ?></span>
+  <form method="get" class="modern-search">
+    <div class="modern-search-box">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" name="q" value="<?= e($q) ?>" placeholder="Cari nomor peminjaman / loker / nama...">
+    </div>
+    <button class="btn btn-outline btn-sm" type="submit">Cari</button>
+    <?php if ($q !== ''): ?><a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/admin/peminjaman.php">Reset</a><?php endif; ?>
+  </form>
+</div>
+
+<section class="modern-panel">
+  <div class="modern-panel-head">
+    <h2>Menunggu Validasi Peminjaman</h2>
+    <span class="modern-panel-sub"><?= $jumlahMenunggu ?> pengajuan</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
         <tr>
-          <td><strong>#<?= (int)$r['Id_Peminjam'] ?></strong></td>
-          <td><strong><?= e($r['Nomer_loker']) ?></strong></td>
-          <td><?= e($r['nama_peminjam']) ?></td>
-          <td><?= e($r['No_tlpn']) ?><br><small class="muted"><?= e($r['email']) ?></small></td>
-          <td><?= e(tgl_indo($r['tanggal_peminjaman'])) ?></td>
-          <td><?= e($r['Nama_admin']) ?></td>
-          <td><span class="badge badge-<?= e(class_badge_loker($st)) ?>"><?= e($st) ?></span></td>
-          <td>
-            <?php if ($st === 'Menunggu Validasi'): ?>
+          <th>Nomor Peminjaman</th>
+          <th>Nomor Loker</th>
+          <th>Peminjam</th>
+          <th>Kontak</th>
+          <th>Tanggal Pengajuan</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php if (!$menungguRows): ?>
+          <tr><td colspan="7" class="muted">Tidak ada pengajuan peminjaman yang menunggu validasi.</td></tr>
+        <?php else: foreach ($menungguRows as $r):
+          $noPinjam = format_nomor_peminjaman($r['id_peminjaman']);
+        ?>
+          <tr>
+            <td><strong><?= e($noPinjam) ?></strong></td>
+            <td><strong><?= e($r['Nomer_loker']) ?></strong></td>
+            <td><?= e($r['nama_peminjam']) ?></td>
+            <td><?= e($r['No_tlpn']) ?><br><small class="muted"><?= e($r['email']) ?></small></td>
+            <td><?= e(tgl_indo($r['tanggal_peminjaman'])) ?></td>
+            <td><span class="badge badge-menunggu"><?= e($r['Status_Peminjaman']) ?></span></td>
+            <td>
               <div class="inline-form">
-                <form method="post" data-confirm="Validasi peminjaman loker <?= e($r['Nomer_loker']) ?>?" data-confirm-title="Validasi Peminjaman" data-confirm-ok="Validasi">
+                <form method="post" data-confirm="Validasi peminjaman <?= e($noPinjam) ?> untuk loker <?= e($r['Nomer_loker']) ?>?" data-confirm-title="Validasi Peminjaman" data-confirm-ok="Validasi">
                   <?= csrf_field() ?>
                   <input type="hidden" name="aksi" value="validasi_pinjam">
                   <input type="hidden" name="id_peminjaman" value="<?= (int)$r['id_peminjaman'] ?>">
                   <button class="btn btn-primary btn-sm" type="submit">Validasi Dipinjam</button>
                 </form>
-                <form method="post" data-confirm="Batalkan pengajuan loker <?= e($r['Nomer_loker']) ?>?" data-confirm-title="Batalkan Pengajuan" data-confirm-ok="Batalkan">
+                <form method="post" data-confirm="Batalkan pengajuan <?= e($noPinjam) ?> pada loker <?= e($r['Nomer_loker']) ?>?" data-confirm-title="Batalkan Pengajuan" data-confirm-ok="Batalkan">
                   <?= csrf_field() ?>
                   <input type="hidden" name="aksi" value="batal">
                   <input type="hidden" name="id_peminjaman" value="<?= (int)$r['id_peminjaman'] ?>">
                   <button class="btn btn-outline btn-sm" type="submit">Batalkan</button>
                 </form>
               </div>
-            <?php else: ?>
+            </td>
+          </tr>
+        <?php endforeach; endif; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="modern-panel">
+  <div class="modern-panel-head">
+    <h2>Peminjaman Aktif</h2>
+    <span class="modern-panel-sub"><?= $jumlahAktif ?> transaksi</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nomor Peminjaman</th>
+          <th>Nomor Loker</th>
+          <th>Peminjam</th>
+          <th>Kontak</th>
+          <th>Tanggal Pinjam</th>
+          <th>Admin</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php if (!$rows): ?>
+          <tr><td colspan="8" class="muted">Belum ada loker yang sedang dipinjam.</td></tr>
+        <?php else: foreach ($rows as $r):
+          $st = $r['Status_Peminjaman'];
+          $noPinjam = format_nomor_peminjaman($r['id_peminjaman']);
+        ?>
+          <tr>
+            <td><strong><?= e($noPinjam) ?></strong></td>
+            <td><strong><?= e($r['Nomer_loker']) ?></strong></td>
+            <td><?= e($r['nama_peminjam']) ?></td>
+            <td><?= e($r['No_tlpn']) ?><br><small class="muted"><?= e($r['email']) ?></small></td>
+            <td><?= e(tgl_indo($r['tanggal_peminjaman'])) ?></td>
+            <td><?= e($r['Nama_admin']) ?></td>
+            <td><span class="badge badge-<?= e(class_badge_loker($st)) ?>"><?= e($st) ?></span></td>
+            <td>
               <form method="post" data-confirm="Tandai loker <?= e($r['Nomer_loker']) ?> sudah dikembalikan?" data-confirm-title="Konfirmasi Pengembalian" data-confirm-ok="Kembalikan">
                 <?= csrf_field() ?>
                 <input type="hidden" name="aksi" value="kembalikan">
                 <input type="hidden" name="id_peminjaman" value="<?= (int)$r['id_peminjaman'] ?>">
                 <button class="btn btn-outline btn-sm" type="submit">Validasi Kembali</button>
               </form>
-            <?php endif; ?>
-          </td>
-        </tr>
-      <?php endforeach; endif; ?>
-    </tbody>
-  </table>
-</div>
+            </td>
+          </tr>
+        <?php endforeach; endif; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

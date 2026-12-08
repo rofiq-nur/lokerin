@@ -124,7 +124,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // ===== Notifikasi hilang otomatis, atau klik untuk menutup =====
+  // ===== Notifikasi toast: animasi keluar halus, jeda saat hover, atau klik tombol tutup =====
+  document.querySelectorAll('.flash-wrap .flash-toast').forEach(toast => {
+    const closeToast = () => {
+      if (toast.classList.contains('is-leaving')) return;
+      toast.classList.add('is-leaving');
+      setTimeout(() => {
+        const wrap = toast.closest('.flash-wrap');
+        if (wrap) wrap.remove();
+        else toast.remove();
+      }, 240);
+    };
+
+    const closeBtn = toast.querySelector('.flash-toast-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeToast);
+
+    const barEl = toast.querySelector('.flash-toast-bar');
+    if (barEl) {
+      barEl.addEventListener('animationend', closeToast);
+    } else {
+      setTimeout(closeToast, 4800);
+    }
+  });
+
   document.querySelectorAll('.flash-wrap .alert').forEach(a => {
     a.addEventListener('click', () => { a.style.display = 'none'; });
     setTimeout(() => { a.style.display = 'none'; }, 5000);

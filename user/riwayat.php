@@ -17,14 +17,16 @@ require __DIR__ . '/../includes/header.php';
 <h1 class="page-title">Riwayat Peminjaman</h1>
 <div class="card table-wrap">
   <table>
-    <thead><tr><th>Loker</th><th>Tanggal pinjam</th><th>Tanggal kembali</th><th>Status</th><th>QRIS</th></tr></thead>
+    <thead><tr><th>Nomor Transaksi</th><th>Loker</th><th>Tanggal pinjam</th><th>Tanggal kembali</th><th>Status</th><th>QRIS</th></tr></thead>
     <tbody>
     <?php if (!$rows): ?>
-      <tr><td colspan="5" class="muted">Belum ada riwayat peminjaman.</td></tr>
+      <tr><td colspan="6" class="muted">Belum ada riwayat peminjaman.</td></tr>
     <?php else: foreach ($rows as $r):
       $aktif = in_array($r['Status_Peminjaman'], ['Menunggu Validasi', 'Dipinjam', 'Menunggu Kembali'], true);
+      $noTx = format_nomor_transaksi($r['id_peminjaman'], $r['Status_Peminjaman']);
     ?>
       <tr>
+        <td><strong><?= e($noTx) ?></strong></td>
         <td><strong><?= e($r['Nomer_loker']) ?></strong></td>
         <td><?= e(tgl_indo($r['tanggal_peminjaman'])) ?></td>
         <td><?= e(tgl_indo($r['tanggal_pengembalian'])) ?></td>

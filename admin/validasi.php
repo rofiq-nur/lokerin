@@ -41,7 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_form'] ?? '') === 'va
     cek_csrf();
 
     $kodeRaw = trim($_POST['kode_qris'] ?? '');
-    $parsed  = parse_kode_qris($kodeRaw);
+    $manualRaw = trim($_POST['nomor_transaksi'] ?? '');
+    $parsed  = parse_kode_qris($kodeRaw !== '' ? $kodeRaw : $manualRaw);
 
     $idPinjam    = (int)($_POST['id_peminjaman'] ?? 0);
     if ($idPinjam <= 0 && $parsed['id_peminjaman'] > 0) $idPinjam = $parsed['id_peminjaman'];
@@ -94,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_form'] ?? '') === 'va
                 $s->bind_param('i', $idPeminjam);
             }
         } else {
-            throw new RuntimeException('Masukkan ID Peminjam atau scan QRIS yang valid.');
+            throw new RuntimeException('Masukkan Nomor Peminjaman (misal Pmnjmn-1), Nomor Pengembalian (misal pngmbln-1), atau scan QRIS yang valid.');
         }
 
         $s->execute();
@@ -129,10 +130,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_form'] ?? '') === 'va
             $updL->execute();
 
             $db->commit();
-            flash('success', 'Validasi peminjaman berhasil! Loker ' . $tx['Nomer_loker'] . ' (ID #' . $tx['Id_Peminjam'] . ' - ' . $tx['Nama'] . ') kini berstatus Dipinjam.');
+            flash('success', 'Validasi peminjaman berhasil! ' . format_nomor_peminjaman($txId) . ' — Loker ' . $tx['Nomer_loker'] . ' (' . $tx['Nama'] . ') kini berstatus Dipinjam.');
         } elseif ($st === 'Dipinjam' || $st === 'Menunggu Kembali') {
             if ($aksiQris === 'PINJAM') {
-                throw new RuntimeException('QRIS peminjaman ini sudah divalidasi sebelumnya (status: ' . $st . '). Gunakan QRIS Pengembalian atau input ID Peminjam.');
+                throw new RuntimeException('QRIS / Nomor Peminjaman ini sudah divalidasi sebelumnya (status: ' . $st . '). Gunakan Nomor Pengembalian (' . format_nomor_pengembalian($txId) . ') atau QRIS Pengembalian.');
             }
             $updP = $db->prepare("UPDATE peminjaman SET Status_Peminjaman = 'Dikembalikan', tanggal_pengembalian = ?, id_admin = ? WHERE id_peminjaman = ?");
             $updP->bind_param('sii', $today, $idAdmin, $txId);
@@ -143,7 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_form'] ?? '') === 'va
             $updL->execute();
 
             $db->commit();
-            flash('success', 'Validasi pengembalian berhasil! Loker ' . $tx['Nomer_loker'] . ' berstatus Dikembalikan dan tersedia kembali.');
+            flash('success', 'Validasi pengembalian berhasil! ' . format_nomor_pengembalian($txId) . ' — Loker ' . $tx['Nomer_loker'] . ' berstatus Dikembalikan dan tersedia kembali.');
         } else {
             throw new RuntimeException('Transaksi ini sudah selesai (' . $st . ').');
         }
@@ -156,26 +157,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_form'] ?? '') === 'va
     }
     redirect('/admin/validasi.php');
 }
-
-$antreanPinjam = $db->query("
-    SELECT p.id_peminjaman, p.tanggal_peminjaman, p.Status_Peminjaman,
-           l.Nomer_loker, u.Id_Peminjam, u.Nama, u.No_tlpn
-    FROM peminjaman p
-    JOIN loker l ON l.Id_loker = p.Id_loker
-    JOIN peminjam u ON u.Id_Peminjam = p.Id_Peminjam
-    WHERE p.Status_Peminjaman = 'Menunggu Validasi'
-    ORDER BY p.id_peminjaman DESC
-")->fetch_all(MYSQLI_ASSOC);
-
-$antreanKembali = $db->query("
-    SELECT p.id_peminjaman, p.tanggal_peminjaman, p.Status_Peminjaman,
-           l.Nomer_loker, u.Id_Peminjam, u.Nama, u.No_tlpn
-    FROM peminjaman p
-    JOIN loker l ON l.Id_loker = p.Id_loker
-    JOIN peminjam u ON u.Id_Peminjam = p.Id_Peminjam
-    WHERE p.Status_Peminjaman IN ('Menunggu Kembali', 'Dipinjam')
-    ORDER BY (p.Status_Peminjaman = 'Menunggu Kembali') DESC, p.id_peminjaman DESC
-")->fetch_all(MYSQLI_ASSOC);
 
 $judul = 'Validasi QRIS';
 require __DIR__ . '/../includes/header.php';
@@ -207,27 +188,27 @@ require __DIR__ . '/../includes/header.php';
       <input type="hidden" name="aksi_form" value="validasi">
       <label>Kode QRIS (otomatis terisi saat scan / tempel manual)</label>
       <div class="inline-form">
-        <input type="text" name="kode_qris" id="kodeQrisInput" placeholder="LOKERIN|PINJAM|ID:1|LOKER:A01|TX:1" style="flex:1;min-width:200px">
+        <input type="text" name="kode_qris" id="kodeQrisInput" placeholder="LOKERIN|PINJAM|NO:Pmnjmn-1|ID:1|LOKER:A01|TX:1" style="flex:1;min-width:200px">
         <button class="btn btn-primary btn-sm" type="submit">Validasi QRIS</button>
       </div>
     </form>
   </div>
 
   <div class="card">
-    <h3 style="margin:0 0 8px">Input Manual ID Peminjam</h3>
+    <h3 style="margin:0 0 8px">Input Manual Nomor Peminjaman / Pengembalian</h3>
     <p class="muted" style="margin:0 0 14px;font-size:14px">
-      Jika browser tidak memiliki akses kamera, masukkan <strong>ID Peminjam</strong> (dan nomor loker jika perlu) untuk memvalidasi pengambilan atau pengembalian kunci.
+      Jika browser tidak memiliki akses kamera, masukkan <strong>Nomor Peminjaman</strong> (contoh: <code>Pmnjmn-1</code>) atau <strong>Nomor Pengembalian</strong> (contoh: <code>pngmbln-1</code>).
     </p>
     <form method="post">
       <?= csrf_field() ?>
       <input type="hidden" name="aksi_form" value="validasi">
-      <label>ID Peminjam</label>
-      <input type="number" name="id_peminjam" min="1" placeholder="Contoh: 1" required>
+      <label>Nomor Peminjaman / Pengembalian</label>
+      <input type="text" name="nomor_transaksi" placeholder="Contoh: Pmnjmn-1 atau pngmbln-1" required>
       <label>Nomor Loker (opsional)</label>
       <input type="text" name="nomer_loker" maxlength="10" placeholder="Contoh: A01">
       <label>Jenis Validasi</label>
       <select name="jenis_validasi">
-        <option value="">Otomatis sesuai status transaksi</option>
+        <option value="">Otomatis sesuai nomor / status transaksi</option>
         <option value="PINJAM">Validasi Peminjaman (Ambil Kunci)</option>
         <option value="KEMBALI">Validasi Pengembalian (Kembalikan Kunci)</option>
       </select>
@@ -236,91 +217,22 @@ require __DIR__ . '/../includes/header.php';
   </div>
 </div>
 
-<section>
-  <h2 class="section-title">Menunggu Validasi Peminjaman (<?= count($antreanPinjam) ?>)</h2>
-  <div class="card table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>ID Peminjam</th>
-          <th>Nama Peminjam</th>
-          <th>Nomor Loker</th>
-          <th>Tanggal Pengajuan</th>
-          <th>Status</th>
-          <th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php if (!$antreanPinjam): ?>
-          <tr><td colspan="6" class="muted">Tidak ada pengajuan peminjaman yang menunggu validasi.</td></tr>
-        <?php else: foreach ($antreanPinjam as $r): ?>
-          <tr>
-            <td><strong>#<?= (int)$r['Id_Peminjam'] ?></strong></td>
-            <td><?= e($r['Nama']) ?><br><small class="muted"><?= e($r['No_tlpn']) ?></small></td>
-            <td><strong><?= e($r['Nomer_loker']) ?></strong></td>
-            <td><?= e(tgl_indo($r['tanggal_peminjaman'])) ?></td>
-            <td><span class="badge badge-menunggu"><?= e($r['Status_Peminjaman']) ?></span></td>
-            <td>
-              <div class="inline-form">
-                <form method="post" data-confirm="Validasi peminjaman loker <?= e($r['Nomer_loker']) ?> oleh <?= e($r['Nama']) ?>?" data-confirm-title="Validasi Peminjaman" data-confirm-ok="Validasi">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="aksi_form" value="validasi">
-                  <input type="hidden" name="id_peminjaman" value="<?= (int)$r['id_peminjaman'] ?>">
-                  <button class="btn btn-primary btn-sm" type="submit">Validasi Dipinjam</button>
-                </form>
-                <form method="post" data-confirm="Batalkan pengajuan loker <?= e($r['Nomer_loker']) ?>?" data-confirm-title="Batalkan Pengajuan" data-confirm-ok="Batalkan">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="aksi_form" value="batal">
-                  <input type="hidden" name="id_peminjaman" value="<?= (int)$r['id_peminjaman'] ?>">
-                  <button class="btn btn-outline btn-sm" type="submit">Batalkan</button>
-                </form>
-              </div>
-            </td>
-          </tr>
-        <?php endforeach; endif; ?>
-      </tbody>
-    </table>
+<div class="scan-grid">
+  <div class="card row-between">
+    <div>
+      <strong>Menunggu Validasi Peminjaman</strong>
+      <div class="muted" style="font-size:13.5px">Lihat dan validasi antrean pengambilan kunci loker.</div>
+    </div>
+    <a class="btn btn-primary btn-sm" href="<?= BASE_URL ?>/admin/peminjaman.php">Buka Data Peminjaman &rarr;</a>
   </div>
-</section>
-
-<section>
-  <h2 class="section-title">Validasi Pengembalian Kunci (<?= count($antreanKembali) ?>)</h2>
-  <div class="card table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>ID Peminjam</th>
-          <th>Nama Peminjam</th>
-          <th>Nomor Loker</th>
-          <th>Tanggal Pinjam</th>
-          <th>Status</th>
-          <th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php if (!$antreanKembali): ?>
-          <tr><td colspan="6" class="muted">Tidak ada loker yang sedang dipinjam atau menunggu pengembalian.</td></tr>
-        <?php else: foreach ($antreanKembali as $r): ?>
-          <tr>
-            <td><strong>#<?= (int)$r['Id_Peminjam'] ?></strong></td>
-            <td><?= e($r['Nama']) ?><br><small class="muted"><?= e($r['No_tlpn']) ?></small></td>
-            <td><strong><?= e($r['Nomer_loker']) ?></strong></td>
-            <td><?= e(tgl_indo($r['tanggal_peminjaman'])) ?></td>
-            <td><span class="badge badge-<?= e(class_badge_loker($r['Status_Peminjaman'])) ?>"><?= e($r['Status_Peminjaman']) ?></span></td>
-            <td>
-              <form method="post" data-confirm="Validasi pengembalian loker <?= e($r['Nomer_loker']) ?>? Loker akan tersedia kembali." data-confirm-title="Validasi Pengembalian" data-confirm-ok="Kembalikan">
-                <?= csrf_field() ?>
-                <input type="hidden" name="aksi_form" value="validasi">
-                <input type="hidden" name="id_peminjaman" value="<?= (int)$r['id_peminjaman'] ?>">
-                <button class="btn btn-outline btn-sm" type="submit">Validasi Kembali</button>
-              </form>
-            </td>
-          </tr>
-        <?php endforeach; endif; ?>
-      </tbody>
-    </table>
+  <div class="card row-between">
+    <div>
+      <strong>Menunggu Validasi Pengembalian</strong>
+      <div class="muted" style="font-size:13.5px">Lihat dan validasi antrean pengembalian kunci loker.</div>
+    </div>
+    <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/admin/pengembalian.php">Buka Data Pengembalian &rarr;</a>
   </div>
-</section>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script>

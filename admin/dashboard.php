@@ -45,7 +45,7 @@ require __DIR__ . '/../includes/header.php';
       <table>
         <thead>
           <tr>
-            <th>ID Peminjam</th>
+            <th>Nomor Transaksi</th>
             <th>Loker</th>
             <th>Peminjam</th>
             <th>No. Telepon</th>
@@ -60,9 +60,10 @@ require __DIR__ . '/../includes/header.php';
           <?php else: foreach ($aktif as $row):
             $inisial = strtoupper(substr(trim($row['nama_peminjam']) ?: 'P', 0, 1));
             $st = $row['Status_Peminjaman'];
+            $noTx = format_nomor_transaksi($row['id_peminjaman'], $st);
           ?>
             <tr>
-              <td><strong>#<?= (int)$row['Id_Peminjam'] ?></strong></td>
+              <td><strong><?= e($noTx) ?></strong></td>
               <td>
                 <span class="dash-loker-chip">
                   <span class="dash-loker-badge"><?= e($row['Nomer_loker']) ?></span>

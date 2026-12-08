@@ -16,6 +16,26 @@ $inisialAkun = strtoupper(substr(trim($namaAkun) ?: 'U', 0, 1));
 $labelPeran = sudah_login_admin() ? 'Admin' : 'User';
 $searchAction = sudah_login_admin() ? BASE_URL . '/admin/loker.php' : BASE_URL . '/user/ketersediaan.php';
 $searchQuery = trim($_GET['q'] ?? '');
+
+$renderFlash = function () use ($flash) {
+    if (!$flash) return '';
+    $isErr = ($flash['tipe'] ?? '') === 'error';
+    $icon = $isErr
+        ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+    $judulNotif = $isErr ? 'Perhatian' : 'Berhasil';
+    return '<div class="flash-wrap" role="status" aria-live="polite">'
+        . '<div class="flash-toast is-' . ($isErr ? 'error' : 'success') . '">'
+        . '<div class="flash-toast-icon" aria-hidden="true">' . $icon . '</div>'
+        . '<div class="flash-toast-body">'
+        . '<div class="flash-toast-title">' . $judulNotif . '</div>'
+        . '<div class="flash-toast-msg">' . e($flash['pesan']) . '</div>'
+        . '</div>'
+        . '<button type="button" class="flash-toast-close" aria-label="Tutup notifikasi">&times;</button>'
+        . '<span class="flash-toast-bar" aria-hidden="true"></span>'
+        . '</div>'
+        . '</div>';
+};
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -121,9 +141,7 @@ $searchQuery = trim($_GET['q'] ?? '');
       </div>
     </header>
 
-    <?php if ($flash): ?>
-      <div class="flash-wrap"><div class="alert alert-<?= e($flash['tipe']) ?>"><?= e($flash['pesan']) ?></div></div>
-    <?php endif; ?>
+    <?= $renderFlash() ?>
     <main class="app-content<?= $dashHero ? ' is-dash' : '' ?>">
 <?php else: ?>
 <header class="navbar">
@@ -146,8 +164,6 @@ $searchQuery = trim($_GET['q'] ?? '');
     </nav>
   </div>
 </header>
-<?php if ($flash): ?>
-  <div class="flash-wrap"><div class="alert alert-<?= e($flash['tipe']) ?>"><?= e($flash['pesan']) ?></div></div>
-<?php endif; ?>
+<?= $renderFlash() ?>
 <main class="<?= $penuh ? 'main-full' : 'container main' ?>">
 <?php endif; ?>

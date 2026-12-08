@@ -31,7 +31,7 @@ require __DIR__ . '/../includes/header.php';
   <div class="dash-hero-inner">
     <div>
       <h1>Dashboard</h1>
-      <p class="dash-hero-sub">Halo, <?= e($_SESSION['nama']) ?> (ID Peminjam: #<?= $id ?>) &middot; Pantau ringkasan loker dan status QRIS kamu.</p>
+      <p class="dash-hero-sub">Halo, <?= e($_SESSION['nama']) ?> &middot; Pantau ringkasan loker dan status QRIS kamu.</p>
     </div>
     <?php if ($aktif): ?>
       <a class="btn-dash-white" href="<?= BASE_URL ?>/user/qris.php?id=<?= (int)$aktif[0]['id_peminjaman'] ?>">Lihat QRIS Saya</a>
@@ -57,6 +57,9 @@ require __DIR__ . '/../includes/header.php';
         </div>
       <?php else: foreach ($aktif as $a):
         $st = $a['Status_Peminjaman'];
+        $isKembaliDash = ($st === 'Dipinjam' || $st === 'Menunggu Kembali');
+        $labelNoDash = $isKembaliDash ? 'Nomor Pengembalian' : 'Nomor Peminjaman';
+        $noDash = $isKembaliDash ? format_nomor_pengembalian($a['id_peminjaman']) : format_nomor_peminjaman($a['id_peminjaman']);
       ?>
         <div class="row-between" style="padding:6px 0">
           <div class="dash-loker-chip">
@@ -67,6 +70,7 @@ require __DIR__ . '/../includes/header.php';
                 <span class="badge badge-<?= e(class_badge_loker($st)) ?>" style="margin-left:6px"><?= e($st) ?></span>
               </div>
               <small class="muted" style="font-weight:400">
+                <?= e($labelNoDash) ?>: <strong><?= e($noDash) ?></strong> &middot;
                 <?= $st === 'Menunggu Validasi'
                   ? 'Tunjukkan QRIS Peminjaman ke admin untuk mengambil kunci'
                   : ($st === 'Menunggu Kembali'

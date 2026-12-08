@@ -114,9 +114,28 @@ function tgl_indo($d) {
     return $d ? date('d M Y', strtotime($d)) : '-';
 }
 
+function format_nomor_peminjaman($idPeminjaman) {
+    return 'Pmnjmn-' . (int)$idPeminjaman;
+}
+
+function format_nomor_pengembalian($idPeminjaman) {
+    return 'pngmbln-' . (int)$idPeminjaman;
+}
+
+function format_nomor_transaksi($idPeminjaman, $status = '') {
+    $st = strtolower(trim((string)$status));
+    if ($st === 'menunggu kembali' || $st === 'dikembalikan') {
+        return format_nomor_pengembalian($idPeminjaman);
+    }
+    return format_nomor_peminjaman($idPeminjaman);
+}
+
 function buat_kode_qris($aksi, $idPeminjam, $nomerLoker, $idPeminjaman) {
     $aksi = strtoupper($aksi) === 'KEMBALI' ? 'KEMBALI' : 'PINJAM';
-    return 'LOKERIN|' . $aksi . '|ID:' . (int)$idPeminjam . '|LOKER:' . strtoupper(trim($nomerLoker)) . '|TX:' . (int)$idPeminjaman;
+    $nomorTransaksi = $aksi === 'KEMBALI'
+        ? format_nomor_pengembalian($idPeminjaman)
+        : format_nomor_peminjaman($idPeminjaman);
+    return 'LOKERIN|' . $aksi . '|NO:' . $nomorTransaksi . '|ID:' . (int)$idPeminjam . '|LOKER:' . strtoupper(trim($nomerLoker)) . '|TX:' . (int)$idPeminjaman;
 }
 
 function parse_kode_qris($input) {
@@ -131,7 +150,27 @@ function parse_kode_qris($input) {
             if (stripos($p, 'ID:') === 0) $hasil['id_peminjam'] = (int)substr($p, 3);
             elseif (stripos($p, 'LOKER:') === 0) $hasil['nomer_loker'] = strtoupper(trim(substr($p, 6)));
             elseif (stripos($p, 'TX:') === 0) $hasil['id_peminjaman'] = (int)substr($p, 3);
+            elseif (stripos($p, 'NO:') === 0) {
+                $no = trim(substr($p, 3));
+                if (preg_match('/^pmnjmn-(\d+)$/i', $no, $m)) {
+                    $hasil['id_peminjaman'] = (int)$m[1];
+                } elseif (preg_match('/^pngmbln-(\d+)$/i', $no, $m)) {
+                    $hasil['id_peminjaman'] = (int)$m[1];
+                }
+            }
         }
+        return $hasil;
+    }
+
+    if (preg_match('/^pmnjmn-(\d+)$/i', $raw, $m)) {
+        $hasil['aksi'] = 'PINJAM';
+        $hasil['id_peminjaman'] = (int)$m[1];
+        return $hasil;
+    }
+
+    if (preg_match('/^pngmbln-(\d+)$/i', $raw, $m)) {
+        $hasil['aksi'] = 'KEMBALI';
+        $hasil['id_peminjaman'] = (int)$m[1];
         return $hasil;
     }
 
