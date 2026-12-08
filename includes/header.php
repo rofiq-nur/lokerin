@@ -7,6 +7,7 @@ $inAdmin = strpos($_SERVER['SCRIPT_NAME'] ?? '', '/admin/') !== false;
 $inUser  = strpos($_SERVER['SCRIPT_NAME'] ?? '', '/user/') !== false;
 $pakaiAppShell = !$penuh && (sudah_login_admin() || sudah_login());
 $isBorrowerShell = $pakaiAppShell && !sudah_login_admin();
+$isAdminShell = $pakaiAppShell && sudah_login_admin();
 
 $navAktif = function ($target) use ($scriptName) {
     return $scriptName === $target ? ' active' : '';
@@ -52,7 +53,7 @@ $renderFlash = function () use ($flash) {
   </script>
   <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= filemtime(__DIR__ . '/../assets/css/style.css') ?>">
 </head>
-<body class="<?= trim((!empty($nav_melayang) ? 'nav-float ' : '') . ($pakaiAppShell ? 'app-body ' : '') . ($isBorrowerShell ? 'is-borrower' : '')) ?>">
+<body class="<?= trim((!empty($nav_melayang) ? 'nav-float ' : '') . ($pakaiAppShell ? 'app-body ' : '') . ($isBorrowerShell ? 'is-borrower' : ($isAdminShell ? 'is-admin' : ''))) ?>">
 
 <?php if ($pakaiAppShell): ?>
 <div class="app-shell">

@@ -92,10 +92,12 @@ $jumlahRiwayat = count($rows);
 $judul = 'Data Pengembalian';
 require __DIR__ . '/../includes/header.php';
 ?>
+<div class="admin-page">
 <div class="page-hero-bar">
   <div>
+    <span class="admin-eyebrow">VALIDASI &amp; RIWAYAT</span>
     <h1>Data Pengembalian</h1>
-    <p class="page-hero-sub">Validasi pengembalian loker dan tinjau riwayat transaksi yang selesai.</p>
+    <p class="page-hero-sub">Validasi pengembalian kunci loker dan tinjau seluruh riwayat transaksi selesai.</p>
   </div>
   <div class="page-hero-actions">
     <a class="btn-indigo" href="<?= BASE_URL ?>/admin/validasi.php">Buka Scanner QRIS</a>
@@ -139,118 +141,141 @@ require __DIR__ . '/../includes/header.php';
 
 <section class="modern-panel">
   <div class="modern-panel-head">
-    <h2>Menunggu Validasi Pengembalian</h2>
+    <div>
+      <h2>Menunggu Validasi Pengembalian</h2>
+      <p class="panel-caption">Loker aktif atau pengajuan kembali yang perlu dikonfirmasi kuncinya.</p>
+    </div>
     <span class="modern-panel-sub"><?= $jumlahMenunggu ?> loker</span>
   </div>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Nomor Pengembalian</th>
-          <th>Nomor Loker</th>
-          <th>Peminjam</th>
-          <th>Kontak</th>
-          <th>Tanggal Pinjam</th>
-          <th>Status</th>
-          <th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php if (!$menungguKembali): ?>
-          <tr><td colspan="7" class="muted">Tidak ada loker yang sedang dipinjam atau menunggu pengembalian.</td></tr>
-        <?php else: foreach ($menungguKembali as $r):
-          $noKembali = format_nomor_pengembalian($r['id_peminjaman']);
-          $inisial = strtoupper(substr(trim($r['nama_peminjam']) ?: 'U', 0, 1));
-          $badgeClass = class_badge_loker($r['Status_Peminjaman']);
-        ?>
+  <?php if (!$menungguKembali): ?>
+    <div class="admin-empty-state">
+      <span class="admin-empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </span>
+      <h3>Tidak ada antrean pengembalian</h3>
+      <p>Semua loker yang selesai digunakan sudah divalidasi kembali.</p>
+    </div>
+  <?php else: ?>
+    <div class="table-wrap">
+      <table>
+        <thead>
           <tr>
-            <td><span class="tx-pill is-kembali"><?= e($noKembali) ?></span></td>
-            <td>
-              <span class="dash-loker-chip">
-                <span class="dash-loker-badge is-<?= e($badgeClass) ?>"><?= e($r['Nomer_loker']) ?></span>
-                <span>Loker <?= e($r['Nomer_loker']) ?></span>
-              </span>
-            </td>
-            <td>
-              <div class="dash-user-chip">
-                <span class="dash-user-dot is-user"><?= e($inisial) ?></span>
-                <span style="font-weight:600;color:#0f172a"><?= e($r['nama_peminjam']) ?></span>
-              </div>
-            </td>
-            <td>
-              <div style="font-weight:500;color:#1e293b"><?= e($r['No_tlpn']) ?></div>
-              <small class="muted"><?= e($r['email']) ?></small>
-            </td>
-            <td><span class="table-date"><?= e(tgl_indo($r['tanggal_peminjaman'])) ?></span></td>
-            <td><span class="badge status-dot badge-<?= e($badgeClass) ?>"><?= e($r['Status_Peminjaman']) ?></span></td>
-            <td>
-              <form method="post" data-confirm="Validasi pengembalian <?= e($noKembali) ?> untuk loker <?= e($r['Nomer_loker']) ?>? Loker akan tersedia kembali." data-confirm-title="Validasi Pengembalian" data-confirm-ok="Kembalikan">
-                <?= csrf_field() ?>
-                <input type="hidden" name="aksi" value="kembalikan">
-                <input type="hidden" name="id_peminjaman" value="<?= (int)$r['id_peminjaman'] ?>">
-                <button class="btn btn-primary btn-sm" type="submit">Validasi Kembali</button>
-              </form>
-            </td>
+            <th>Nomor Pengembalian</th>
+            <th>Nomor Loker</th>
+            <th>Peminjam</th>
+            <th>Kontak</th>
+            <th>Tanggal Pinjam</th>
+            <th>Status</th>
+            <th>Aksi</th>
           </tr>
-        <?php endforeach; endif; ?>
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          <?php foreach ($menungguKembali as $r):
+            $noKembali = format_nomor_pengembalian($r['id_peminjaman']);
+            $inisial = strtoupper(substr(trim($r['nama_peminjam']) ?: 'U', 0, 1));
+            $badgeClass = class_badge_loker($r['Status_Peminjaman']);
+          ?>
+            <tr>
+              <td><span class="tx-pill is-kembali"><?= e($noKembali) ?></span></td>
+              <td>
+                <span class="dash-loker-chip">
+                  <span class="dash-loker-badge is-<?= e($badgeClass) ?>"><?= e($r['Nomer_loker']) ?></span>
+                  <span>Loker <?= e($r['Nomer_loker']) ?></span>
+                </span>
+              </td>
+              <td>
+                <div class="dash-user-chip">
+                  <span class="dash-user-dot is-user"><?= e($inisial) ?></span>
+                  <span style="font-weight:600;color:#0f172a"><?= e($r['nama_peminjam']) ?></span>
+                </div>
+              </td>
+              <td>
+                <div style="font-weight:500;color:#1e293b"><?= e($r['No_tlpn']) ?></div>
+                <small class="muted"><?= e($r['email']) ?></small>
+              </td>
+              <td><span class="table-date"><?= e(tgl_indo($r['tanggal_peminjaman'])) ?></span></td>
+              <td><span class="badge status-dot badge-<?= e($badgeClass) ?>"><?= e($r['Status_Peminjaman']) ?></span></td>
+              <td>
+                <form method="post" data-confirm="Validasi pengembalian <?= e($noKembali) ?> untuk loker <?= e($r['Nomer_loker']) ?>? Loker akan tersedia kembali." data-confirm-title="Validasi Pengembalian" data-confirm-ok="Kembalikan">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="aksi" value="kembalikan">
+                  <input type="hidden" name="id_peminjaman" value="<?= (int)$r['id_peminjaman'] ?>">
+                  <button class="btn btn-primary btn-sm" type="submit">Validasi Kembali</button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
 </section>
 
 <section class="modern-panel">
   <div class="modern-panel-head">
-    <h2>Riwayat Pengembalian</h2>
+    <div>
+      <h2>Riwayat Pengembalian</h2>
+      <p class="panel-caption">Catatan lengkap loker yang telah dikembalikan dan tersedia kembali.</p>
+    </div>
     <span class="modern-panel-sub"><?= $jumlahRiwayat ?> transaksi</span>
   </div>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>No</th>
-          <th>Nomor Pengembalian</th>
-          <th>Nomor Loker</th>
-          <th>Peminjam</th>
-          <th>Kontak</th>
-          <th>Tanggal Pinjam</th>
-          <th>Tanggal Kembali</th>
-          <th>Admin</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php if (!$rows): ?>
-          <tr><td colspan="9" class="muted">Belum ada data pengembalian loker.</td></tr>
-        <?php else: foreach ($rows as $i => $r):
-          $inisial = strtoupper(substr(trim($r['nama_peminjam']) ?: 'U', 0, 1));
-        ?>
+  <?php if (!$rows): ?>
+    <div class="admin-empty-state">
+      <span class="admin-empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </span>
+      <h3>Belum ada riwayat pengembalian</h3>
+      <p>Transaksi yang sudah selesai divalidasi kembali akan tercatat di sini.</p>
+    </div>
+  <?php else: ?>
+    <div class="table-wrap">
+      <table>
+        <thead>
           <tr>
-            <td><?= $i + 1 ?></td>
-            <td><span class="tx-pill is-kembali"><?= e(format_nomor_pengembalian($r['id_peminjaman'])) ?></span></td>
-            <td>
-              <span class="dash-loker-chip">
-                <span class="dash-loker-badge is-tersedia"><?= e($r['Nomer_loker']) ?></span>
-                <span>Loker <?= e($r['Nomer_loker']) ?></span>
-              </span>
-            </td>
-            <td>
-              <div class="dash-user-chip">
-                <span class="dash-user-dot is-user"><?= e($inisial) ?></span>
-                <span style="font-weight:600;color:#0f172a"><?= e($r['nama_peminjam']) ?></span>
-              </div>
-            </td>
-            <td>
-              <div style="font-weight:500;color:#1e293b"><?= e($r['No_tlpn']) ?></div>
-              <small class="muted"><?= e($r['email']) ?></small>
-            </td>
-            <td><span class="table-date"><?= e(tgl_indo($r['tanggal_peminjaman'])) ?></span></td>
-            <td><span class="table-date"><?= e(tgl_indo($r['tanggal_pengembalian'])) ?></span></td>
-            <td><?= e($r['Nama_admin']) ?></td>
-            <td><span class="badge status-dot badge-dikembalikan"><?= e($r['Status_Peminjaman']) ?></span></td>
+            <th>No</th>
+            <th>Nomor Pengembalian</th>
+            <th>Nomor Loker</th>
+            <th>Peminjam</th>
+            <th>Kontak</th>
+            <th>Tanggal Pinjam</th>
+            <th>Tanggal Kembali</th>
+            <th>Admin</th>
+            <th>Status</th>
           </tr>
-        <?php endforeach; endif; ?>
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          <?php foreach ($rows as $i => $r):
+            $inisial = strtoupper(substr(trim($r['nama_peminjam']) ?: 'U', 0, 1));
+          ?>
+            <tr>
+              <td><?= $i + 1 ?></td>
+              <td><span class="tx-pill is-kembali"><?= e(format_nomor_pengembalian($r['id_peminjaman'])) ?></span></td>
+              <td>
+                <span class="dash-loker-chip">
+                  <span class="dash-loker-badge is-tersedia"><?= e($r['Nomer_loker']) ?></span>
+                  <span>Loker <?= e($r['Nomer_loker']) ?></span>
+                </span>
+              </td>
+              <td>
+                <div class="dash-user-chip">
+                  <span class="dash-user-dot is-user"><?= e($inisial) ?></span>
+                  <span style="font-weight:600;color:#0f172a"><?= e($r['nama_peminjam']) ?></span>
+                </div>
+              </td>
+              <td>
+                <div style="font-weight:500;color:#1e293b"><?= e($r['No_tlpn']) ?></div>
+                <small class="muted"><?= e($r['email']) ?></small>
+              </td>
+              <td><span class="table-date"><?= e(tgl_indo($r['tanggal_peminjaman'])) ?></span></td>
+              <td><span class="table-date"><?= e(tgl_indo($r['tanggal_pengembalian'])) ?></span></td>
+              <td><?= e($r['Nama_admin']) ?></td>
+              <td><span class="badge status-dot badge-dikembalikan"><?= e($r['Status_Peminjaman']) ?></span></td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
 </section>
+</div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -158,79 +158,168 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_form'] ?? '') === 'va
     redirect('/admin/validasi.php');
 }
 
+$statValidasi = $db->query("
+    SELECT
+      SUM(CASE WHEN Status_Peminjaman = 'Menunggu Validasi' THEN 1 ELSE 0 END) AS jml_pinjam,
+      SUM(CASE WHEN Status_Peminjaman = 'Dipinjam' THEN 1 ELSE 0 END) AS jml_dipinjam,
+      SUM(CASE WHEN Status_Peminjaman IN ('Menunggu Kembali', 'Dipinjam') THEN 1 ELSE 0 END) AS jml_kembali
+    FROM peminjaman
+")->fetch_assoc() ?: ['jml_pinjam' => 0, 'jml_dipinjam' => 0, 'jml_kembali' => 0];
+
 $judul = 'Validasi QRIS';
 require __DIR__ . '/../includes/header.php';
 ?>
-<h1 class="page-title">Validasi QRIS Peminjaman &amp; Pengembalian</h1>
+<div class="admin-page">
+  <div class="page-hero-bar">
+    <div>
+      <span class="admin-eyebrow">VALIDASI QRIS &amp; KUNCI</span>
+      <h1>Validasi Peminjaman &amp; Pengembalian</h1>
+      <p class="page-hero-sub">Pindai QRIS pengguna lewat kamera, unggah gambar QR, atau input nomor transaksi secara manual.</p>
+    </div>
+    <div class="page-hero-actions">
+      <a class="btn-soft" href="<?= BASE_URL ?>/admin/peminjaman.php">Data Peminjaman</a>
+      <a class="btn-indigo" href="<?= BASE_URL ?>/admin/pengembalian.php">Data Pengembalian</a>
+    </div>
+  </div>
 
-<div class="scan-grid">
-  <div class="card">
-    <h3 style="margin:0 0 10px">Scan QRIS via Kamera</h3>
-    <div class="scan-video-wrap">
-      <video id="scanVideo" autoplay playsinline muted></video>
-      <div class="scan-reticle" aria-hidden="true"></div>
-    </div>
-    <p class="scan-status" id="scanStatus">Klik tombol di bawah untuk mengaktifkan kamera dan mengarahkan QRIS pengguna.</p>
-    <div id="cameraSelectWrap" style="display:none;margin-bottom:10px">
-      <label for="cameraSelect" style="margin:0 0 4px">Pilih Kamera</label>
-      <select id="cameraSelect"></select>
-    </div>
-    <div class="inline-form">
-      <button type="button" class="btn btn-primary btn-sm" id="btnStartScan">Aktifkan Kamera</button>
-      <button type="button" class="btn btn-outline btn-sm" id="btnStopScan" style="display:none">Matikan Kamera</button>
-      <button type="button" class="btn btn-outline btn-sm" id="btnScanFile">Scan dari Gambar</button>
-      <input type="file" id="qrFileInput" accept="image/*" capture="environment" style="display:none">
-    </div>
-    <div id="secureContextHint" style="display:none;margin-top:10px"></div>
-
-    <form method="post" id="qrScanForm" style="margin-top:16px">
-      <?= csrf_field() ?>
-      <input type="hidden" name="aksi_form" value="validasi">
-      <label>Kode QRIS (otomatis terisi saat scan / tempel manual)</label>
-      <div class="inline-form">
-        <input type="text" name="kode_qris" id="kodeQrisInput" placeholder="LOKERIN|PINJAM|NO:Pmnjmn-1|ID:1|LOKER:A01|TX:1" style="flex:1;min-width:200px">
-        <button class="btn btn-primary btn-sm" type="submit">Validasi QRIS</button>
+  <div class="mini-stats">
+    <div class="mini-stat">
+      <div>
+        <div class="mini-stat-label">Antrean Ambil Kunci</div>
+        <div class="mini-stat-val"><?= (int)$statValidasi['jml_pinjam'] ?></div>
+        <div class="mini-stat-sub">Menunggu validasi QRIS</div>
       </div>
-    </form>
+      <span class="dash-stat-icon dash-ic-indigo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </span>
+    </div>
+    <div class="mini-stat">
+      <div>
+        <div class="mini-stat-label">Sedang Dipinjam</div>
+        <div class="mini-stat-val"><?= (int)$statValidasi['jml_dipinjam'] ?></div>
+        <div class="mini-stat-sub">Kunci dibawa peminjam</div>
+      </div>
+      <span class="dash-stat-icon dash-ic-blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      </span>
+    </div>
+    <div class="mini-stat">
+      <div>
+        <div class="mini-stat-label">Siap / Menunggu Kembali</div>
+        <div class="mini-stat-val"><?= (int)$statValidasi['jml_kembali'] ?></div>
+        <div class="mini-stat-sub">Unit perlu divalidasi kembali</div>
+      </div>
+      <span class="dash-stat-icon dash-ic-green" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </span>
+    </div>
   </div>
 
-  <div class="card">
-    <h3 style="margin:0 0 8px">Input Manual Nomor Peminjaman / Pengembalian</h3>
-    <p class="muted" style="margin:0 0 14px;font-size:14px">
-      Jika browser tidak memiliki akses kamera, masukkan <strong>Nomor Peminjaman</strong> (contoh: <code>Pmnjmn-1</code>) atau <strong>Nomor Pengembalian</strong> (contoh: <code>pngmbln-1</code>).
-    </p>
-    <form method="post">
-      <?= csrf_field() ?>
-      <input type="hidden" name="aksi_form" value="validasi">
-      <label>Nomor Peminjaman / Pengembalian</label>
-      <input type="text" name="nomor_transaksi" placeholder="Contoh: Pmnjmn-1 atau pngmbln-1" required>
-      <label>Nomor Loker (opsional)</label>
-      <input type="text" name="nomer_loker" maxlength="10" placeholder="Contoh: A01">
-      <label>Jenis Validasi</label>
-      <select name="jenis_validasi">
-        <option value="">Otomatis sesuai nomor / status transaksi</option>
-        <option value="PINJAM">Validasi Peminjaman (Ambil Kunci)</option>
-        <option value="KEMBALI">Validasi Pengembalian (Kembalikan Kunci)</option>
-      </select>
-      <button class="btn btn-primary btn-block" type="submit" style="margin-top:18px">Validasi Manual Sekarang</button>
-    </form>
-  </div>
-</div>
+  <div class="scan-grid">
+    <section class="modern-panel">
+      <div class="modern-panel-head">
+        <div class="admin-scan-head-title">
+          <span class="admin-panel-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </span>
+          <div>
+            <h2>Scan QRIS via Kamera</h2>
+            <p class="panel-caption">Otomatis memvalidasi QRIS Peminjaman &amp; Pengembalian</p>
+          </div>
+        </div>
+      </div>
+      <div class="modern-panel-body">
+        <div class="scan-video-wrap">
+          <span class="scan-video-badge"><i></i><span>SCANNER</span></span>
+          <video id="scanVideo" autoplay playsinline muted></video>
+          <div class="scan-reticle" aria-hidden="true"></div>
+        </div>
+        <p class="scan-status" id="scanStatus">Klik tombol di bawah untuk mengaktifkan kamera dan mengarahkan QRIS pengguna.</p>
+        <div id="cameraSelectWrap" style="display:none;margin-bottom:12px">
+          <label for="cameraSelect" style="margin:0 0 6px">Pilih Kamera</label>
+          <select id="cameraSelect"></select>
+        </div>
+        <div class="inline-form">
+          <button type="button" class="btn btn-primary btn-sm" id="btnStartScan">Aktifkan Kamera</button>
+          <button type="button" class="btn-danger-soft" id="btnStopScan" style="display:none">Matikan Kamera</button>
+          <button type="button" class="btn-soft" id="btnScanFile">Scan dari Gambar</button>
+          <input type="file" id="qrFileInput" accept="image/*" capture="environment" style="display:none">
+        </div>
+        <div id="secureContextHint" style="display:none;margin-top:10px"></div>
 
-<div class="scan-grid">
-  <div class="card row-between">
-    <div>
-      <strong>Menunggu Validasi Peminjaman</strong>
-      <div class="muted" style="font-size:13.5px">Lihat dan validasi antrean pengambilan kunci loker.</div>
-    </div>
-    <a class="btn btn-primary btn-sm" href="<?= BASE_URL ?>/admin/peminjaman.php">Buka Data Peminjaman &rarr;</a>
+        <form method="post" id="qrScanForm" style="margin-top:18px;padding-top:16px;border-top:1px solid #eef2f6">
+          <?= csrf_field() ?>
+          <input type="hidden" name="aksi_form" value="validasi">
+          <label style="margin-top:0">Kode QRIS (otomatis terisi saat scan / tempel manual)</label>
+          <div class="inline-form" style="margin-top:6px">
+            <input type="text" name="kode_qris" id="kodeQrisInput" placeholder="LOKERIN|PINJAM|NO:Pmnjmn-1|ID:1|LOKER:A01|TX:1" style="flex:1;min-width:200px">
+            <button class="btn btn-primary btn-sm" type="submit">Validasi QRIS</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="modern-panel">
+      <div class="modern-panel-head">
+        <div class="admin-scan-head-title">
+          <span class="admin-panel-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>
+          </span>
+          <div>
+            <h2>Input Manual Nomor Transaksi</h2>
+            <p class="panel-caption">Alternatif cepat jika kamera perangkat tidak tersedia</p>
+          </div>
+        </div>
+      </div>
+      <div class="modern-panel-body">
+        <div class="scan-tip-box">
+          Masukkan <strong>Nomor Peminjaman</strong> (misal <code>Pmnjmn-1</code>) untuk validasi pengambilan kunci, atau <strong>Nomor Pengembalian</strong> (misal <code>pngmbln-1</code>) saat kunci dikembalikan.
+        </div>
+        <form method="post">
+          <?= csrf_field() ?>
+          <input type="hidden" name="aksi_form" value="validasi">
+          <label style="margin-top:0">Nomor Peminjaman / Pengembalian</label>
+          <input type="text" name="nomor_transaksi" placeholder="Contoh: Pmnjmn-1 atau pngmbln-1" required>
+          <label>Nomor Loker (opsional)</label>
+          <input type="text" name="nomer_loker" maxlength="10" placeholder="Contoh: A01">
+          <label>Jenis Validasi</label>
+          <select name="jenis_validasi">
+            <option value="">Otomatis sesuai nomor / status transaksi</option>
+            <option value="PINJAM">Validasi Peminjaman (Ambil Kunci)</option>
+            <option value="KEMBALI">Validasi Pengembalian (Kembalikan Kunci)</option>
+          </select>
+          <button class="btn-indigo btn-block" type="submit" style="margin-top:20px;justify-content:center">Validasi Manual Sekarang</button>
+        </form>
+      </div>
+    </section>
   </div>
-  <div class="card row-between">
-    <div>
-      <strong>Menunggu Validasi Pengembalian</strong>
-      <div class="muted" style="font-size:13.5px">Lihat dan validasi antrean pengembalian kunci loker.</div>
-    </div>
-    <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/admin/pengembalian.php">Buka Data Pengembalian &rarr;</a>
+
+  <div class="admin-quick-cards">
+    <a class="admin-quick-card" href="<?= BASE_URL ?>/admin/peminjaman.php">
+      <div class="borrower-shortcut-left">
+        <span class="borrower-shortcut-ic is-indigo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </span>
+        <div>
+          <strong style="display:block;color:#0f172a;font-size:14.5px">Menunggu Validasi Peminjaman</strong>
+          <small class="muted"><?= (int)$statValidasi['jml_pinjam'] ?> antrean pengambilan kunci loker</small>
+        </div>
+      </div>
+      <span class="btn-soft">Buka &rarr;</span>
+    </a>
+
+    <a class="admin-quick-card" href="<?= BASE_URL ?>/admin/pengembalian.php">
+      <div class="borrower-shortcut-left">
+        <span class="borrower-shortcut-ic is-blue" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
+        <div>
+          <strong style="display:block;color:#0f172a;font-size:14.5px">Menunggu Validasi Pengembalian</strong>
+          <small class="muted"><?= (int)$statValidasi['jml_kembali'] ?> unit aktif &amp; pengembalian kunci</small>
+        </div>
+      </div>
+      <span class="btn-soft">Buka &rarr;</span>
+    </a>
   </div>
 </div>
 

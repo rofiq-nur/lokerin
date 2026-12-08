@@ -144,8 +144,10 @@ $qSearch = $q !== '' ? '&q=' . urlencode($q) : '';
 $judul = 'Data Loker';
 require __DIR__ . '/../includes/header.php';
 ?>
+<div class="admin-page">
 <div class="page-hero-bar">
   <div>
+    <span class="admin-eyebrow">INVENTARIS UNIT</span>
     <h1>Data Loker</h1>
     <p class="page-hero-sub">Kelola inventaris unit loker, pantau ketersediaan, dan perbarui status operasional.</p>
   </div>
@@ -186,11 +188,11 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="modern-toolbar">
   <div class="seg-tabs">
-    <a class="seg-tab <?= $filter === 'semua' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=semua<?= $qSearch ?>">Semua (<?= $ringkasan['total'] ?>)</a>
-    <a class="seg-tab <?= $filter === 'tersedia' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=tersedia<?= $qSearch ?>">Tersedia (<?= $ringkasan['tersedia'] ?>)</a>
-    <a class="seg-tab <?= $filter === 'dipesan' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=dipesan<?= $qSearch ?>">Dipesan (<?= $ringkasan['dipesan'] ?>)</a>
-    <a class="seg-tab <?= $filter === 'dipinjam' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=dipinjam<?= $qSearch ?>">Dipinjam (<?= $ringkasan['dipinjam'] ?>)</a>
-    <a class="seg-tab <?= $filter === 'diperbaiki' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=diperbaiki<?= $qSearch ?>">Diperbaiki (<?= $ringkasan['diperbaiki'] ?>)</a>
+    <a class="seg-tab <?= $filter === 'semua' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=semua<?= $qSearch ?>">Semua <span class="seg-tab-count"><?= $ringkasan['total'] ?></span></a>
+    <a class="seg-tab <?= $filter === 'tersedia' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=tersedia<?= $qSearch ?>">Tersedia <span class="seg-tab-count"><?= $ringkasan['tersedia'] ?></span></a>
+    <a class="seg-tab <?= $filter === 'dipesan' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=dipesan<?= $qSearch ?>">Dipesan <span class="seg-tab-count"><?= $ringkasan['dipesan'] ?></span></a>
+    <a class="seg-tab <?= $filter === 'dipinjam' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=dipinjam<?= $qSearch ?>">Dipinjam <span class="seg-tab-count"><?= $ringkasan['dipinjam'] ?></span></a>
+    <a class="seg-tab <?= $filter === 'diperbaiki' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=diperbaiki<?= $qSearch ?>">Diperbaiki <span class="seg-tab-count"><?= $ringkasan['diperbaiki'] ?></span></a>
   </div>
   <form method="get" class="modern-search">
     <input type="hidden" name="status" value="<?= e($filter) ?>">
@@ -205,62 +207,75 @@ require __DIR__ . '/../includes/header.php';
 
 <section class="modern-panel">
   <div class="modern-panel-head">
-    <h2>Daftar Unit Loker</h2>
+    <div>
+      <h2>Daftar Unit Loker</h2>
+      <p class="panel-caption">Klik Edit untuk memperbarui nomor atau status unit loker.</p>
+    </div>
     <span class="modern-panel-sub">Menampilkan <?= count($lokers) ?> dari <?= $ringkasan['total'] ?> unit</span>
   </div>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Unit Loker</th>
-          <th>Status Operasional</th>
-          <th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php if (!$lokers): ?>
-          <tr><td colspan="3" class="muted">Tidak ada data loker untuk filter ini.</td></tr>
-        <?php else: foreach ($lokers as $l):
-          $labelStatus = label_status_loker($l['Status_loker']);
-          $badgeClass = class_badge_loker($l['Status_loker']);
-        ?>
+  <?php if (!$lokers): ?>
+    <div class="admin-empty-state">
+      <span class="admin-empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6"/></svg>
+      </span>
+      <h3>Tidak ada unit loker</h3>
+      <p>Coba ubah filter status atau tambahkan unit loker baru.</p>
+      <?php if ($q !== '' || $filter !== 'semua'): ?><a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/admin/loker.php">Tampilkan Semua</a><?php endif; ?>
+    </div>
+  <?php else: ?>
+    <div class="table-wrap">
+      <table>
+        <thead>
           <tr>
-            <td>
-              <div class="dash-loker-chip">
-                <span class="dash-loker-badge is-<?= e($badgeClass) ?>"><?= e($l['Nomer_loker']) ?></span>
-                <div>
-                  <div style="font-weight:700;color:#0f172a">Loker <?= e($l['Nomer_loker']) ?></div>
-                  <small class="muted">ID Unit #<?= (int)$l['Id_loker'] ?></small>
-                </div>
-              </div>
-            </td>
-            <td>
-              <span class="badge status-dot badge-<?= e($badgeClass) ?>"><?= e($labelStatus) ?></span>
-            </td>
-            <td>
-              <div class="inline-form">
-                <button
-                  type="button"
-                  class="btn-soft"
-                  data-edit-loker
-                  data-id="<?= (int)$l['Id_loker'] ?>"
-                  data-nomor="<?= e($l['Nomer_loker']) ?>"
-                  data-status="<?= e($labelStatus) ?>"
-                >Edit</button>
-                <form method="post" data-confirm="Hapus loker <?= e($l['Nomer_loker']) ?>?" data-confirm-title="Konfirmasi Hapus Loker" data-confirm-ok="Hapus">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="aksi" value="hapus">
-                  <input type="hidden" name="id_loker" value="<?= (int)$l['Id_loker'] ?>">
-                  <button class="btn-danger-soft" type="submit">Hapus</button>
-                </form>
-              </div>
-            </td>
+            <th>Unit Loker</th>
+            <th>Status Operasional</th>
+            <th>Aksi</th>
           </tr>
-        <?php endforeach; endif; ?>
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          <?php foreach ($lokers as $l):
+            $labelStatus = label_status_loker($l['Status_loker']);
+            $badgeClass = class_badge_loker($l['Status_loker']);
+          ?>
+            <tr>
+              <td>
+                <div class="dash-loker-chip">
+                  <span class="dash-loker-badge is-<?= e($badgeClass) ?>"><?= e($l['Nomer_loker']) ?></span>
+                  <div>
+                    <div style="font-weight:700;color:#0f172a">Loker <?= e($l['Nomer_loker']) ?></div>
+                    <small class="muted">ID Unit #<?= (int)$l['Id_loker'] ?></small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="badge status-dot badge-<?= e($badgeClass) ?>"><?= e($labelStatus) ?></span>
+              </td>
+              <td>
+                <div class="inline-form">
+                  <button
+                    type="button"
+                    class="btn-soft"
+                    data-edit-loker
+                    data-id="<?= (int)$l['Id_loker'] ?>"
+                    data-nomor="<?= e($l['Nomer_loker']) ?>"
+                    data-status="<?= e($labelStatus) ?>"
+                  >Edit</button>
+                  <form method="post" data-confirm="Hapus loker <?= e($l['Nomer_loker']) ?>?" data-confirm-title="Konfirmasi Hapus Loker" data-confirm-ok="Hapus">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="aksi" value="hapus">
+                    <input type="hidden" name="id_loker" value="<?= (int)$l['Id_loker'] ?>">
+                    <button class="btn-danger-soft" type="submit">Hapus</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
 </section>
+</div>
 
 <!-- Modal Tambah Loker -->
 <div class="admin-modal-backdrop" id="modalAddLoker">

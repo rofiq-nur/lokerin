@@ -230,8 +230,10 @@ $akunList = array_merge($admins, $users);
 $judul = 'Data Pengguna & Admin';
 require __DIR__ . '/../includes/header.php';
 ?>
+<div class="admin-page">
 <div class="page-hero-bar">
   <div>
+    <span class="admin-eyebrow">MANAJEMEN AKUN</span>
     <h1>Data Pengguna &amp; Admin</h1>
     <p class="page-hero-sub">Pantau aktivitas peminjam dan kelola akun pengelola loker dalam satu tempat.</p>
   </div>
@@ -288,9 +290,9 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="modern-toolbar">
   <div class="seg-tabs">
-    <a class="seg-tab <?= $roleFilter === 'semua' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/pengguna.php?role=semua<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>">Semua (<?= $totalSemua ?>)</a>
-    <a class="seg-tab <?= $roleFilter === 'pengguna' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/pengguna.php?role=pengguna<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>">Pengguna (<?= $totalUser ?>)</a>
-    <a class="seg-tab <?= $roleFilter === 'admin' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/pengguna.php?role=admin<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>">Admin (<?= $totalAdmin ?>)</a>
+    <a class="seg-tab <?= $roleFilter === 'semua' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/pengguna.php?role=semua<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>">Semua <span class="seg-tab-count"><?= $totalSemua ?></span></a>
+    <a class="seg-tab <?= $roleFilter === 'pengguna' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/pengguna.php?role=pengguna<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>">Pengguna <span class="seg-tab-count"><?= $totalUser ?></span></a>
+    <a class="seg-tab <?= $roleFilter === 'admin' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/pengguna.php?role=admin<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>">Admin <span class="seg-tab-count"><?= $totalAdmin ?></span></a>
   </div>
   <form method="get" class="modern-search">
     <?php if ($roleFilter !== 'semua'): ?>
@@ -388,6 +390,7 @@ require __DIR__ . '/../includes/header.php';
       </tbody>
     </table>
   </div>
+</div>
 </div>
 
 <!-- Modal Tambah Pengguna / Admin -->
