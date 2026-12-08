@@ -4,16 +4,16 @@ require_once __DIR__ . '/../includes/auth.php';
 wajib_login();
 $id = (int)$_SESSION['id_peminjam'];
 
-$s = $db->prepare("SELECT p.id_peminjaman, l.Nomer_loker
+$s = $db->prepare("SELECT p.id_peminjaman, p.Status_Peminjaman, l.Nomer_loker
                    FROM peminjaman p JOIN loker l ON l.Id_loker = p.Id_loker
-                   WHERE p.Id_Peminjam = ? AND p.Status_Peminjaman = 'Dipinjam'
+                   WHERE p.Id_Peminjam = ? AND p.Status_Peminjaman IN ('Menunggu Validasi', 'Dipinjam', 'Menunggu Kembali')
                    LIMIT 1");
 $s->bind_param('i', $id);
 $s->execute();
 $aktif = $s->get_result()->fetch_assoc();
 
 $filter = $_GET['status'] ?? 'semua';
-if (!in_array($filter, ['semua', 'tersedia', 'dipinjam', 'diperbaiki'], true)) {
+if (!in_array($filter, ['semua', 'tersedia', 'dipesan', 'dipinjam', 'diperbaiki'], true)) {
     $filter = 'semua';
 }
 $q = trim($_GET['q'] ?? '');
@@ -21,6 +21,8 @@ $q = trim($_GET['q'] ?? '');
 $where = [];
 if ($filter === 'tersedia') {
     $where[] = "l.Status_loker = 'Tersedia'";
+} elseif ($filter === 'dipesan') {
+    $where[] = "l.Status_loker = 'Dipesan'";
 } elseif ($filter === 'dipinjam') {
     $where[] = "l.Status_loker = 'Dipinjam'";
 } elseif ($filter === 'diperbaiki') {
@@ -35,7 +37,7 @@ $sql = "
            p.id_peminjaman, p.tanggal_peminjaman, p.Id_Peminjam,
            u.Nama AS nama_peminjam
     FROM loker l
-    LEFT JOIN peminjaman p ON p.Id_loker = l.Id_loker AND p.Status_Peminjaman = 'Dipinjam'
+    LEFT JOIN peminjaman p ON p.Id_loker = l.Id_loker AND p.Status_Peminjaman IN ('Menunggu Validasi', 'Dipinjam', 'Menunggu Kembali')
     LEFT JOIN peminjam u ON u.Id_Peminjam = p.Id_Peminjam
 ";
 if ($where) {
@@ -60,8 +62,11 @@ require __DIR__ . '/../includes/header.php';
 
 <?php if ($aktif): ?>
   <div class="card row-between">
-    <span>Kamu sedang meminjam <strong>Loker <?= e($aktif['Nomer_loker']) ?></strong>. Kembalikan dulu untuk meminjam loker lain.</span>
-    <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/user/dashboard.php">Ke Dashboard</a>
+    <span>
+      Kamu memiliki transaksi aktif pada <strong>Loker <?= e($aktif['Nomer_loker']) ?></strong>
+      (<span class="badge badge-<?= e(class_badge_loker($aktif['Status_Peminjaman'])) ?>"><?= e($aktif['Status_Peminjaman']) ?></span>).
+    </span>
+    <a class="btn btn-primary btn-sm" href="<?= BASE_URL ?>/user/qris.php?id=<?= (int)$aktif['id_peminjaman'] ?>">Lihat QRIS Saya</a>
   </div>
 <?php endif; ?>
 
@@ -69,13 +74,14 @@ require __DIR__ . '/../includes/header.php';
   <div class="filter-tabs">
     <a class="filter-tab <?= $filter === 'semua' ? 'active' : '' ?>" href="<?= BASE_URL ?>/user/ketersediaan.php?status=semua">Semua (<?= $ringkasan['total'] ?>)</a>
     <a class="filter-tab <?= $filter === 'tersedia' ? 'active' : '' ?>" href="<?= BASE_URL ?>/user/ketersediaan.php?status=tersedia">Tersedia (<?= $ringkasan['tersedia'] ?>)</a>
+    <a class="filter-tab <?= $filter === 'dipesan' ? 'active' : '' ?>" href="<?= BASE_URL ?>/user/ketersediaan.php?status=dipesan">Dipesan (<?= $ringkasan['dipesan'] ?>)</a>
     <a class="filter-tab <?= $filter === 'dipinjam' ? 'active' : '' ?>" href="<?= BASE_URL ?>/user/ketersediaan.php?status=dipinjam">Dipinjam (<?= $ringkasan['dipinjam'] ?>)</a>
     <a class="filter-tab <?= $filter === 'diperbaiki' ? 'active' : '' ?>" href="<?= BASE_URL ?>/user/ketersediaan.php?status=diperbaiki">Diperbaiki (<?= $ringkasan['diperbaiki'] ?>)</a>
   </div>
 </div>
 
 <?php if (!$lokers): ?>
-  <div class="card muted">Tidak ada loker untuk status ini.</div>
+  <div class="card muted">Tidak ada loker untuk filter ini.</div>
 <?php else: ?>
   <div class="unit-grid">
     <?php foreach ($lokers as $l): ?>

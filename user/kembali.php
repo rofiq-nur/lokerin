@@ -1,34 +1,56 @@
 <?php
-// Proses mengembalikan loker (hanya menerima POST)
+// Proses ajukan pengembalian (menghasilkan QRIS Pengembalian) atau batalkan pengajuan sebelum diambil
 require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../includes/auth.php';
 wajib_login();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('/user/dashboard.php');
 cek_csrf();
 
-$idPeminjam = $_SESSION['id_peminjam'];
+$idPeminjam = (int)$_SESSION['id_peminjam'];
 $idPinjam = (int)($_POST['id_peminjaman'] ?? 0);
+$aksi = $_POST['aksi'] ?? 'kembalikan';
 
 $db->begin_transaction();
 try {
-    $s = $db->prepare("SELECT Id_loker FROM peminjaman WHERE id_peminjaman = ? AND Id_Peminjam = ? AND Status_Peminjaman = 'Dipinjam' FOR UPDATE");
+    $s = $db->prepare("SELECT Id_loker, Status_Peminjaman FROM peminjaman WHERE id_peminjaman = ? AND Id_Peminjam = ? FOR UPDATE");
     $s->bind_param('ii', $idPinjam, $idPeminjam);
     $s->execute();
     $row = $s->get_result()->fetch_assoc();
     if (!$row) throw new RuntimeException('Data peminjaman tidak ditemukan.');
+
     $idLoker = (int)$row['Id_loker'];
+    $status = $row['Status_Peminjaman'];
 
-    $today = date('Y-m-d');
-    $s = $db->prepare("UPDATE peminjaman SET tanggal_pengembalian = ?, Status_Peminjaman = 'Dikembalikan' WHERE id_peminjaman = ?");
-    $s->bind_param('si', $today, $idPinjam);
-    $s->execute();
+    if ($aksi === 'batal') {
+        if ($status !== 'Menunggu Validasi') {
+            throw new RuntimeException('Hanya pengajuan yang belum divalidasi yang dapat dibatalkan.');
+        }
+        $updP = $db->prepare("UPDATE peminjaman SET Status_Peminjaman = 'Dibatalkan' WHERE id_peminjaman = ?");
+        $updP->bind_param('i', $idPinjam);
+        $updP->execute();
 
-    $s = $db->prepare("UPDATE loker SET Status_loker = 'Tersedia' WHERE Id_loker = ?");
-    $s->bind_param('i', $idLoker);
-    $s->execute();
+        $updL = $db->prepare("UPDATE loker SET Status_loker = 'Tersedia' WHERE Id_loker = ?");
+        $updL->bind_param('i', $idLoker);
+        $updL->execute();
+
+        $db->commit();
+        flash('success', 'Pengajuan peminjaman berhasil dibatalkan.');
+        redirect('/user/dashboard.php');
+    }
+
+    if ($status !== 'Dipinjam' && $status !== 'Menunggu Kembali') {
+        throw new RuntimeException('Loker ini belum divalidasi atau sudah dikembalikan.');
+    }
+
+    if ($status === 'Dipinjam') {
+        $updP = $db->prepare("UPDATE peminjaman SET Status_Peminjaman = 'Menunggu Kembali' WHERE id_peminjaman = ?");
+        $updP->bind_param('i', $idPinjam);
+        $updP->execute();
+    }
 
     $db->commit();
-    flash('success', 'Loker berhasil dikembalikan.');
+    flash('success', 'Tunjukkan QRIS Pengembalian ini kepada admin saat mengembalikan kunci.');
+    redirect('/user/qris.php?id=' . $idPinjam);
 } catch (RuntimeException $ex) {
     $db->rollback();
     flash('error', $ex->getMessage());

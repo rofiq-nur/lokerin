@@ -3,7 +3,7 @@ require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../includes/auth.php';
 wajib_admin();
 
-$statusValid = ['Tersedia', 'Dipinjam', 'Diperbaiki'];
+$statusValid = ['Tersedia', 'Dipesan', 'Dipinjam', 'Diperbaiki'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
@@ -33,15 +33,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $upd->execute();
 
                 $catatan = '';
-                // Jika status diubah menjadi Tersedia atau Diperbaiki, tutup peminjaman aktif pada loker ini
-                if ($status !== 'Dipinjam') {
+                // Jika status diubah menjadi Tersedia atau Diperbaiki, tutup transaksi aktif pada loker ini
+                if ($status === 'Tersedia' || $status === 'Diperbaiki') {
                     $today = date('Y-m-d');
                     $idAdmin = (int)$_SESSION['id_admin'];
-                    $close = $db->prepare("UPDATE peminjaman SET Status_Peminjaman = 'Dikembalikan', tanggal_pengembalian = ?, id_admin = ? WHERE Id_loker = ? AND Status_Peminjaman = 'Dipinjam'");
+                    $close = $db->prepare("UPDATE peminjaman SET Status_Peminjaman = 'Dikembalikan', tanggal_pengembalian = ?, id_admin = ? WHERE Id_loker = ? AND Status_Peminjaman IN ('Dipinjam', 'Menunggu Kembali')");
                     $close->bind_param('sii', $today, $idAdmin, $idLoker);
                     $close->execute();
-                    if ($close->affected_rows > 0) {
-                        $catatan = ' Peminjaman aktif pada loker ini otomatis ditandai dikembalikan.';
+
+                    $cancel = $db->prepare("UPDATE peminjaman SET Status_Peminjaman = 'Dibatalkan', id_admin = ? WHERE Id_loker = ? AND Status_Peminjaman = 'Menunggu Validasi'");
+                    $cancel->bind_param('ii', $idAdmin, $idLoker);
+                    $cancel->execute();
+
+                    if ($close->affected_rows > 0 || $cancel->affected_rows > 0) {
+                        $catatan = ' Transaksi aktif pada loker ini otomatis diperbarui.';
                     }
                 }
 
@@ -100,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $filter = $_GET['status'] ?? 'semua';
-if (!in_array($filter, ['semua', 'tersedia', 'dipinjam', 'diperbaiki'], true)) {
+if (!in_array($filter, ['semua', 'tersedia', 'dipesan', 'dipinjam', 'diperbaiki'], true)) {
     $filter = 'semua';
 }
 $q = trim($_GET['q'] ?? '');
@@ -108,6 +113,8 @@ $q = trim($_GET['q'] ?? '');
 $where = [];
 if ($filter === 'tersedia') {
     $where[] = "Status_loker = 'Tersedia'";
+} elseif ($filter === 'dipesan') {
+    $where[] = "Status_loker = 'Dipesan'";
 } elseif ($filter === 'dipinjam') {
     $where[] = "Status_loker = 'Dipinjam'";
 } elseif ($filter === 'diperbaiki') {
@@ -157,6 +164,7 @@ require __DIR__ . '/../includes/header.php';
   <div class="filter-tabs">
     <a class="filter-tab <?= $filter === 'semua' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=semua">Semua (<?= $ringkasan['total'] ?>)</a>
     <a class="filter-tab <?= $filter === 'tersedia' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=tersedia">Tersedia (<?= $ringkasan['tersedia'] ?>)</a>
+    <a class="filter-tab <?= $filter === 'dipesan' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=dipesan">Dipesan (<?= $ringkasan['dipesan'] ?>)</a>
     <a class="filter-tab <?= $filter === 'dipinjam' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=dipinjam">Dipinjam (<?= $ringkasan['dipinjam'] ?>)</a>
     <a class="filter-tab <?= $filter === 'diperbaiki' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/loker.php?status=diperbaiki">Diperbaiki (<?= $ringkasan['diperbaiki'] ?>)</a>
   </div>

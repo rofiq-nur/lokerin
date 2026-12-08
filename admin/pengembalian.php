@@ -6,7 +6,7 @@ wajib_admin();
 $q = trim($_GET['q'] ?? '');
 $sql = "
     SELECT p.id_peminjaman, p.tanggal_peminjaman, p.tanggal_pengembalian, p.Status_Peminjaman,
-           l.Nomer_loker, u.Nama AS nama_peminjam, u.email, u.No_tlpn,
+           l.Nomer_loker, u.Id_Peminjam, u.Nama AS nama_peminjam, u.email, u.No_tlpn,
            a.Nama_admin
     FROM peminjaman p
     JOIN loker l ON l.Id_loker = p.Id_loker
@@ -15,14 +15,14 @@ $sql = "
     WHERE p.Status_Peminjaman = 'Dikembalikan'
 ";
 if ($q !== '') {
-    $sql .= " AND (l.Nomer_loker LIKE ? OR u.Nama LIKE ? OR u.email LIKE ?)";
+    $sql .= " AND (l.Nomer_loker LIKE ? OR u.Nama LIKE ? OR u.email LIKE ? OR CAST(u.Id_Peminjam AS CHAR) = ?)";
 }
 $sql .= " ORDER BY p.tanggal_pengembalian DESC, p.id_peminjaman DESC";
 
 $stmt = $db->prepare($sql);
 if ($q !== '') {
     $like = '%' . $q . '%';
-    $stmt->bind_param('sss', $like, $like, $like);
+    $stmt->bind_param('ssss', $like, $like, $like, $q);
 }
 $stmt->execute();
 $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -35,7 +35,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="filter-bar">
   <span class="muted">Menampilkan semua loker yang sudah dikembalikan (<?= count($rows) ?> data).</span>
   <form method="get" class="search-form">
-    <input type="text" name="q" value="<?= e($q) ?>" placeholder="Cari loker / peminjam...">
+    <input type="text" name="q" value="<?= e($q) ?>" placeholder="Cari loker / ID / peminjam...">
     <button class="btn btn-outline btn-sm" type="submit">Cari</button>
     <?php if ($q !== ''): ?><a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/admin/pengembalian.php">Reset</a><?php endif; ?>
   </form>
@@ -46,6 +46,7 @@ require __DIR__ . '/../includes/header.php';
     <thead>
       <tr>
         <th>No</th>
+        <th>ID Peminjam</th>
         <th>Nomor Loker</th>
         <th>Peminjam</th>
         <th>Kontak</th>
@@ -57,10 +58,11 @@ require __DIR__ . '/../includes/header.php';
     </thead>
     <tbody>
       <?php if (!$rows): ?>
-        <tr><td colspan="8" class="muted">Belum ada data pengembalian loker.</td></tr>
+        <tr><td colspan="9" class="muted">Belum ada data pengembalian loker.</td></tr>
       <?php else: foreach ($rows as $i => $r): ?>
         <tr>
           <td><?= $i + 1 ?></td>
+          <td><strong>#<?= (int)$r['Id_Peminjam'] ?></strong></td>
           <td><strong><?= e($r['Nomer_loker']) ?></strong></td>
           <td><?= e($r['nama_peminjam']) ?></td>
           <td><?= e($r['No_tlpn']) ?><br><small class="muted"><?= e($r['email']) ?></small></td>

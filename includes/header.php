@@ -52,9 +52,17 @@ $searchQuery = trim($_GET['q'] ?? '');
           <span>Dashboard</span>
         </a>
         <div class="sidebar-label">Manajemen Loker</div>
+        <a class="sidebar-link<?= $inAdmin ? $navAktif('validasi.php') : '' ?>" href="<?= BASE_URL ?>/admin/validasi.php">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4h-4z"/></svg>
+          <span>Validasi QRIS</span>
+        </a>
         <a class="sidebar-link<?= $inAdmin ? $navAktif('loker.php') : '' ?>" href="<?= BASE_URL ?>/admin/loker.php">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
           <span>Data Loker</span>
+        </a>
+        <a class="sidebar-link<?= $inAdmin ? $navAktif('pengguna.php') : '' ?>" href="<?= BASE_URL ?>/admin/pengguna.php">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Data Pengguna</span>
         </a>
         <a class="sidebar-link<?= $inAdmin ? $navAktif('peminjaman.php') : '' ?>" href="<?= BASE_URL ?>/admin/peminjaman.php">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
@@ -73,6 +81,10 @@ $searchQuery = trim($_GET['q'] ?? '');
         <a class="sidebar-link<?= $inUser ? $navAktif('ketersediaan.php') : '' ?>" href="<?= BASE_URL ?>/user/ketersediaan.php">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
           <span>Cek Ketersediaan Loker</span>
+        </a>
+        <a class="sidebar-link<?= $inUser ? $navAktif('qris.php') : '' ?>" href="<?= BASE_URL ?>/user/qris.php">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v3h-3"/><path d="M14 20h7"/></svg>
+          <span>QRIS Saya</span>
         </a>
         <a class="sidebar-link<?= $inUser ? $navAktif('riwayat.php') : '' ?>" href="<?= BASE_URL ?>/user/riwayat.php">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>

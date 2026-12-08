@@ -51,10 +51,10 @@ require __DIR__ . '/includes/header.php';
 
   <h3 class="how-title reveal">Cara menggunakan</h3>
   <div class="steps4">
-    <div class="step reveal" data-anim="flip"><span>1</span><h3>Buat akun</h3><p>Daftar dengan nama, email, dan nomor telepon.</p></div>
-    <div class="step reveal" data-anim="flip" style="--d:.12s"><span>2</span><h3>Login</h3><p>Masuk dengan email dan password yang kamu buat.</p></div>
-    <div class="step reveal" data-anim="flip" style="--d:.24s"><span>3</span><h3>Pilih loker</h3><p>Di dashboard, pilih loker yang berstatus tersedia lalu pinjam.</p></div>
-    <div class="step reveal" data-anim="flip" style="--d:.36s"><span>4</span><h3>Kembalikan</h3><p>Setelah selesai, kembalikan loker agar bisa dipakai orang lain.</p></div>
+    <div class="step reveal" data-anim="flip"><span>1</span><h3>Pilih &amp; Pinjam</h3><p>Login, pilih loker tersedia, lalu ajukan peminjaman.</p></div>
+    <div class="step reveal" data-anim="flip" style="--d:.12s"><span>2</span><h3>Dapat QRIS Pinjam</h3><p>Sistem membuat QRIS berisi ID peminjam dan nomor loker.</p></div>
+    <div class="step reveal" data-anim="flip" style="--d:.24s"><span>3</span><h3>Validasi &amp; Ambil Kunci</h3><p>Tunjukkan QRIS ke admin di lokasi; setelah di-scan loker berstatus dipinjam.</p></div>
+    <div class="step reveal" data-anim="flip" style="--d:.36s"><span>4</span><h3>QRIS Pengembalian</h3><p>Saat mengembalikan kunci, tunjukkan QRIS Pengembalian agar loker tersedia lagi.</p></div>
   </div>
 </section>
 

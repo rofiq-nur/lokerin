@@ -54,13 +54,59 @@ function cek_csrf() {
 }
 
 // Label status loker yang konsisten (termasuk data lama 'Rusak' -> 'Diperbaiki')
+function pastikan_skema_qris(mysqli $db) {
+    if (!empty($_SESSION['qris_schema_ok'])) return;
+    try {
+        $dbNameRow = $db->query("SELECT DATABASE()")->fetch_row();
+        $dbName = $dbNameRow[0] ?? '';
+        if ($dbName === '') return;
+
+        $q = $db->prepare("
+            SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = ?
+              AND ((TABLE_NAME = 'loker' AND COLUMN_NAME = 'Status_loker')
+                OR (TABLE_NAME = 'peminjaman' AND COLUMN_NAME IN ('Status_Peminjaman', 'tanggal_pengembalian')))
+        ");
+        $q->bind_param('s', $dbName);
+        $q->execute();
+        $cols = $q->get_result()->fetch_all(MYSQLI_ASSOC);
+
+        foreach ($cols as $c) {
+            $type = strtolower((string)$c['COLUMN_TYPE']);
+            if ($c['TABLE_NAME'] === 'loker' && $c['COLUMN_NAME'] === 'Status_loker') {
+                if (strpos($type, 'enum(') === 0 && (strpos($type, "'dipesan'") === false || strpos($type, "'diperbaiki'") === false)) {
+                    $db->query("ALTER TABLE loker MODIFY Status_loker ENUM('Tersedia','Dipesan','Dipinjam','Diperbaiki','Rusak') NOT NULL DEFAULT 'Tersedia'");
+                }
+            } elseif ($c['TABLE_NAME'] === 'peminjaman' && $c['COLUMN_NAME'] === 'Status_Peminjaman') {
+                if (strpos($type, 'enum(') === 0 && (strpos($type, "'menunggu validasi'") === false || strpos($type, "'menunggu kembali'") === false || strpos($type, "'dibatalkan'") === false)) {
+                    $db->query("ALTER TABLE peminjaman MODIFY Status_Peminjaman ENUM('Menunggu Validasi','Dipinjam','Menunggu Kembali','Dikembalikan','Dibatalkan') NOT NULL DEFAULT 'Menunggu Validasi'");
+                }
+            } elseif ($c['TABLE_NAME'] === 'peminjaman' && $c['COLUMN_NAME'] === 'tanggal_pengembalian') {
+                if (strtoupper((string)$c['IS_NULLABLE']) === 'NO') {
+                    $db->query("ALTER TABLE peminjaman MODIFY tanggal_pengembalian DATE NULL");
+                }
+            }
+        }
+        $_SESSION['qris_schema_ok'] = true;
+    } catch (Throwable $ex) {
+        // Abaikan jika user DB tidak memiliki hak ALTER
+    }
+}
+
+if (isset($db) && $db instanceof mysqli) {
+    pastikan_skema_qris($db);
+}
+
 function label_status_loker($status) {
     return strcasecmp($status, 'Rusak') === 0 ? 'Diperbaiki' : $status;
 }
 
 function class_badge_loker($status) {
-    $s = strtolower((string)$status);
+    $s = strtolower(trim((string)$status));
     if ($s === 'rusak' || $s === 'diperbaiki') return 'diperbaiki';
+    if ($s === 'dipesan' || $s === 'menunggu validasi' || $s === 'menunggu kembali') return 'menunggu';
+    if ($s === 'dibatalkan') return 'dibatalkan';
     return $s;
 }
 
@@ -68,16 +114,44 @@ function tgl_indo($d) {
     return $d ? date('d M Y', strtotime($d)) : '-';
 }
 
-// Ringkasan jumlah loker per status (total, tersedia, dipinjam, diperbaiki)
+function buat_kode_qris($aksi, $idPeminjam, $nomerLoker, $idPeminjaman) {
+    $aksi = strtoupper($aksi) === 'KEMBALI' ? 'KEMBALI' : 'PINJAM';
+    return 'LOKERIN|' . $aksi . '|ID:' . (int)$idPeminjam . '|LOKER:' . strtoupper(trim($nomerLoker)) . '|TX:' . (int)$idPeminjaman;
+}
+
+function parse_kode_qris($input) {
+    $raw = trim((string)$input);
+    $hasil = ['aksi' => '', 'id_peminjam' => 0, 'nomer_loker' => '', 'id_peminjaman' => 0];
+    if ($raw === '') return $hasil;
+
+    if (stripos($raw, 'LOKERIN|') === 0) {
+        $parts = explode('|', $raw);
+        $hasil['aksi'] = strtoupper($parts[1] ?? '');
+        foreach ($parts as $p) {
+            if (stripos($p, 'ID:') === 0) $hasil['id_peminjam'] = (int)substr($p, 3);
+            elseif (stripos($p, 'LOKER:') === 0) $hasil['nomer_loker'] = strtoupper(trim(substr($p, 6)));
+            elseif (stripos($p, 'TX:') === 0) $hasil['id_peminjaman'] = (int)substr($p, 3);
+        }
+        return $hasil;
+    }
+
+    if (ctype_digit($raw)) {
+        $hasil['id_peminjam'] = (int)$raw;
+    }
+    return $hasil;
+}
+
+// Ringkasan jumlah loker per status (total, tersedia, dipinjam, dipesan, diperbaiki)
 function hitung_ringkasan_loker(mysqli $db) {
-    $ringkasan = ['total' => 0, 'tersedia' => 0, 'dipinjam' => 0, 'diperbaiki' => 0];
+    $ringkasan = ['total' => 0, 'tersedia' => 0, 'dipinjam' => 0, 'dipesan' => 0, 'diperbaiki' => 0];
     $res = $db->query("SELECT Status_loker, COUNT(*) AS jml FROM loker GROUP BY Status_loker");
     while ($row = $res->fetch_assoc()) {
         $jml = (int)$row['jml'];
         $ringkasan['total'] += $jml;
-        $st = strtolower($row['Status_loker']);
+        $st = strtolower(trim($row['Status_loker']));
         if ($st === 'tersedia') $ringkasan['tersedia'] += $jml;
         elseif ($st === 'dipinjam') $ringkasan['dipinjam'] += $jml;
+        elseif ($st === 'dipesan') $ringkasan['dipesan'] += $jml;
         elseif ($st === 'diperbaiki' || $st === 'rusak') $ringkasan['diperbaiki'] += $jml;
     }
     return $ringkasan;
@@ -87,6 +161,7 @@ function hitung_ringkasan_loker(mysqli $db) {
 function render_dash_stats(array $ringkasan) {
     $total = (int)$ringkasan['total'];
     $dipinjam = (int)$ringkasan['dipinjam'];
+    $dipesan = (int)($ringkasan['dipesan'] ?? 0);
     $tersedia = (int)$ringkasan['tersedia'];
     $diperbaiki = (int)$ringkasan['diperbaiki'];
     $basis = max(1, $total);
@@ -115,7 +190,7 @@ function render_dash_stats(array $ringkasan) {
           </span>
         </div>
         <div class="dash-stat-val"><?= $dipinjam ?></div>
-        <div class="dash-stat-meta"><b><?= $pctDipinjam ?>%</b> sedang terpakai</div>
+        <div class="dash-stat-meta"><b><?= $pctDipinjam ?>%</b> terpakai<?= $dipesan > 0 ? ' &middot; ' . $dipesan . ' dipesan' : '' ?></div>
       </div>
 
       <div class="dash-stat-card">
@@ -159,6 +234,10 @@ function render_kartu_loker(array $l, array $opsi = []) {
 
     if ($badgeClass === 'tersedia') {
         $ket = 'Loker kosong dan siap digunakan untuk peminjaman.';
+    } elseif ($badgeClass === 'menunggu') {
+        $ket = $milikSendiri
+            ? 'Pemesanan menunggu validasi QRIS oleh admin untuk pengambilan kunci.'
+            : 'Loker sudah dipesan dan sedang menunggu validasi admin.';
     } elseif ($badgeClass === 'dipinjam') {
         $ket = $milikSendiri ? 'Loker ini sedang kamu pinjam.' : 'Loker sedang digunakan oleh peminjam lain.';
     } else {
@@ -206,12 +285,8 @@ function render_kartu_loker(array $l, array $opsi = []) {
               <input type="hidden" name="id_loker" value="<?= (int)$l['Id_loker'] ?>">
               <button class="unit-btn unit-btn-pinjam" type="submit">Pinjam</button>
             </form>
-          <?php elseif ($l['Status_loker'] === 'Dipinjam' && $milikSendiri && !empty($l['id_peminjaman'])): ?>
-            <form method="post" action="<?= BASE_URL ?>/user/kembali.php" data-confirm="Kembalikan loker <?= e($nomor) ?>?" data-confirm-title="Konfirmasi Pengembalian" data-confirm-ok="Kembalikan">
-              <?= csrf_field() ?>
-              <input type="hidden" name="id_peminjaman" value="<?= (int)$l['id_peminjaman'] ?>">
-              <button class="unit-btn unit-btn-kembali" type="submit">Kembalikan</button>
-            </form>
+          <?php elseif (($l['Status_loker'] === 'Dipinjam' || $l['Status_loker'] === 'Dipesan') && $milikSendiri && !empty($l['id_peminjaman'])): ?>
+            <a class="unit-btn unit-btn-kembali" href="<?= BASE_URL ?>/user/qris.php?id=<?= (int)$l['id_peminjaman'] ?>"><?= $l['Status_loker'] === 'Dipesan' ? 'QRIS Pinjam' : 'QRIS Kembali' ?></a>
           <?php elseif ($l['Status_loker'] === 'Tersedia'): ?>
             <button type="button" class="unit-btn unit-btn-disabled" disabled title="Kembalikan loker yang sedang dipinjam terlebih dahulu">Pinjam</button>
           <?php endif; ?>
